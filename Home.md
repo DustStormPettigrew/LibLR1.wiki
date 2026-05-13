@@ -86,6 +86,10 @@ Formats with independent encodings (SRF string tables, BMP image data) are also 
 | [SRF](SRF-Format) | String Resources | R/W | UCS-2 string table with offset array — does NOT use token encoding |
 | [BMP](BMP-Format) | Bitmap | R | Custom RLE-compressed image — 4-bit palette, 8-bit palette, or direct RGB |
 
+## Relationship Notes
+
+- [BMP, TDB, and MDB Transparency Relationship](BMP-TDB-MDB-Transparency) — Practical transparency split across bitmap, texture, and material formats
+
 ### Partially Decoded / Unknown
 
 | Ext | Name | Notes |

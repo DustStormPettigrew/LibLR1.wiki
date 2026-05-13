@@ -15,7 +15,7 @@ Named texture definitions with rendering flags.
 | Bool28 | `0x28` | flag | Unknown |
 | IsBitmap | `0x2A` | flag | Texture uses BMP/TGA file |
 | Bool2B | `0x2B` | flag | Unknown |
-| Color 2C | `0x2C` | LRColor (RGB, no alpha, optional) | Fallback/tint color |
+| Color 2C | `0x2C` | LRColor (RGB, no alpha, optional) | Optional RGB color field |
 | Bool2D | `0x2D` | flag | Unknown |
 
 ## Read/Write Support
