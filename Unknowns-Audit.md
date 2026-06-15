@@ -38,32 +38,26 @@ This document is intended as the review/test handoff before renaming fields in `
 
 ### RAB
 
-The install corpus gives very strong evidence for several string refs:
+**Renames completed** in commit `7945ee4` (evidence: `Discovery/03-Track-Loading-Graph.md`, all 14 tracks).
 
-- `Unknown2D` -> font database ref (`.FDB` / `.FDF`)
-- `Unknown37` -> trigger sidecar (`.TRB` / `.TRG`)
-- `Unknown38` -> timer sidecar (`.TIB` / `.TIM`)
-- `Unknown39` -> trigger sidecar (`.TRB` / `.TRG`)
-- `Unknown40` -> common/global WDB
-- `Unknown45` -> local WDB
-- `Unknown49` -> camera rig basename (`.ADB` + `.SDB`)
-- `Unknown4A` -> `.TGF` gameplay sidecar
+All string-ref properties are now named. Remaining unknowns:
 
-Very likely but slightly less final:
+- `Unknown28_A / Unknown28_B` (property `0x28`) — two LRVector3 values; likely orientation vectors or camera parameters
+- `Unknown29` (property `0x29`) — one LRVector3 value; likely a position or camera reference point
 
-- `Unknown27` -> background scene WDB
-- `Unknown34` -> additional scene WDB
-- `Unknown3B` -> blended scene WDB
-- `Unknown43` -> `TMB` sidecar
-- `Unknown31` -> `.TOB` sidecar
-- `Unknown32` -> `.PTH` sidecar
+These require in-game testing or camera-rig correlation before rename.
 
 ### FDB
 
 Binary Editor and the older parser strongly suggest:
 
-- `2A` is transparent color, not just generic color
-- `2C` is likely spacing
+- `2A` is already known as the font RGB color field
+- `2C` is likely spacing / advance adjustment
+
+Observed install patterns strengthen that read:
+
+- `GFONTS.FDB` uses `2C` values from `-2` to `1`
+- `LEGOFNTS.FDB` uses `2C` values of `-1` and `0`
 
 So `Unknown2C` is a strong rename candidate to something like `Spacing` after confirmation.
 
@@ -285,7 +279,7 @@ Likely:
 Review first, then rename in `LibLR1` once approved:
 
 - `BDB`
-- `RAB`
+- ~~`RAB`~~ — **done** (`7945ee4`)
 - `FDB`
 - `SKB`
 - billboard-related `WDB` fields

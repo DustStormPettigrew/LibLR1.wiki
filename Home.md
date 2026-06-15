@@ -14,6 +14,7 @@ Formats with independent encodings (SRF string tables, BMP image data) are also 
 
 - [Binary Encoding](Binary-Encoding) — The token-based serialization format (Token enum, type system, compression)
 - [Primitive Types](Primitive-Types) — LRVector2, LRVector3, LRQuaternion, LRColor, LRRect, Fract8Bit, Fract16Bit
+- [Extension Reference](Extension-Reference) — Source/binary extension mapping (`*F`→`*B` convention) and install inventory by format
 
 ## Format Reference
 
@@ -44,10 +45,10 @@ Formats with independent encodings (SRF string tables, BMP image data) are also 
 | [RAB](RAB-Format) | Track Header | R | Track manifest — references to scene, collision, powerups, skybox, hazards, checkpoints, sounds, emitters |
 | [CPB](CPB-Format) | Checkpoint Layout | R | Checkpoint array — direction normal, timing data, location |
 | [PWB](PWB-Format) | Powerup Layout | R/W | Color bricks (position + color) and white bricks (position only) |
-| [HZB](HZB-Format) | Hazards | — | *No LibLR1 class yet* |
+| [HZB](HZB-Format) | Hazards | R | Track hazards — rotating objects, destructibles, surface effects, water zones, animated obstacles |
 | [SKB](SKB-Format) | Skybox Gradient | R | Named gradient sets — 3 RGB colors per gradient, preferred set selection |
-| [EMB](EMB-Format) | Particle Emitters | — | *No LibLR1 class yet* |
-| [SPB](SPB-Format) | Start Positions | — | *No LibLR1 class yet (empty file)* |
+| [EMB](EMB-Format) | Particle Emitters | R | Named particle emitter configurations |
+| [SPB](SPB-Format) | Start Positions | R | Racer starting positions — indexed positions for all racers |
 
 ### AI & Pathing
 
@@ -76,6 +77,7 @@ Formats with independent encodings (SRF string tables, BMP image data) are also 
 
 | Ext | Name | R/W | Description |
 |---|---|---|---|
+| [FDB](FDB-Format) | Font Database | R/W | Named font definitions with RGB color, character order, and small spacing-like integer |
 | [MIB](MIB-Format) | Menu Interface | R/W | UI layout — image items, text items, scene views, text buttons; hierarchical positioning |
 | [LSB](LSB-Format) | Loading Screen | R/W | Loading screen — image name, icon positions, ordinal |
 
@@ -99,24 +101,10 @@ Formats with independent encodings (SRF string tables, BMP image data) are also 
 
 ### Not Yet Implemented in LibLR1
 
-From the Binary Editor's format list, these have no LibLR1 class:
-
-| Ext | Binary Editor Name |
+| Ext | Notes |
 |---|---|
-| CMB | *(unknown)* |
-| CEB | Cutscene Events |
-| EMB | Particle Emitter List |
-| EVB | *(unknown)* |
-| FDB | Fonts |
-| HZB | Hazards |
-| IDB | 2D Image List |
-| LEB | Lego Brick List |
-| LRS | Save File |
-| MSB | *(unknown)* |
-| PCB | *(unknown)* |
-| SPB | Start Positions |
-| TGB | *(unknown)* |
-| TMB | Material Physics Properties |
+| TMB | Material Physics Properties — no LibLR1 class yet |
+| LRS | Save/leaderboard format — no LibLR1 class; format unknown |
 
 ### Documented Elsewhere
 
