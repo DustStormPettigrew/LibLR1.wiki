@@ -27,7 +27,7 @@ Formats with independent encodings (SRF string tables, BMP image data) are also 
 | [BVB](BVB-Format) | Collision Mesh | R | Physics collision geometry — vertices, polygons with material index, polygon ranges |
 | [TDB](TDB-Format) | Texture List | R/W | Named texture entries with bitmap/color flags |
 | [MDB](MDB-Format) | Material List | R/W | Named materials — ambient/diffuse color, texture name, alpha, boolean flags |
-| [TMB](TMB-Format) | Material Physics | — | *No LibLR1 class yet* |
+| TMB | Material Physics | — | *No LibLR1 class yet; dedicated wiki page pending.* |
 | [MAB](MAB-Format) | Material Animations | R/W | Material frame sequences and animation definitions (offset, length, speed) |
 | [BDB](BDB-Format) | Bounding Data | R | Bounding boxes and unknown spatial data; referenced by WDB |
 
@@ -45,10 +45,10 @@ Formats with independent encodings (SRF string tables, BMP image data) are also 
 | [RAB](RAB-Format) | Track Header | R | Track manifest — references to scene, collision, powerups, skybox, hazards, checkpoints, sounds, emitters |
 | [CPB](CPB-Format) | Checkpoint Layout | R | Checkpoint array — direction normal, timing data, location |
 | [PWB](PWB-Format) | Powerup Layout | R/W | Color bricks (position + color) and white bricks (position only) |
-| [HZB](HZB-Format) | Hazards | R | Track hazards — rotating objects, destructibles, surface effects, water zones, animated obstacles |
+| HZB | Hazards | R | Track hazards — rotating objects, destructibles, surface effects, water zones, animated obstacles. Dedicated wiki page pending. |
 | [SKB](SKB-Format) | Skybox Gradient | R | Named gradient sets — 3 RGB colors per gradient, preferred set selection |
-| [EMB](EMB-Format) | Particle Emitters | R | Named particle emitter configurations |
-| [SPB](SPB-Format) | Start Positions | R | Racer starting positions — indexed positions for all racers |
+| EMB | Particle Emitters | R | Named particle emitter configurations. Dedicated wiki page pending. |
+| SPB | Start Positions | R | Racer starting positions — indexed positions for all racers. Dedicated wiki page pending. |
 
 ### AI & Pathing
 
@@ -78,15 +78,29 @@ Formats with independent encodings (SRF string tables, BMP image data) are also 
 | Ext | Name | R/W | Description |
 |---|---|---|---|
 | [FDB](FDB-Format) | Font Database | R/W | Named font definitions with RGB color, character order, and small spacing-like integer |
+| [LEB](LEB-Format) | LEGO Piece Lists | R/W | Racer-builder piece rosters, color list, and visual piece geometry catalog |
 | [MIB](MIB-Format) | Menu Interface | R/W | UI layout — image items, text items, scene views, text buttons; hierarchical positioning |
 | [LSB](LSB-Format) | Loading Screen | R/W | Loading screen — image name, icon positions, ordinal |
+
+### Racer Builder & Save Data
+
+| Reference | Description |
+|---|---|
+| [LRS](LRS-Format) | Fixed-struct save and leaderboard files, including the verified LRS SetTag namespace |
+| [LEB](LEB-Format) | Builder palettes, CSET rosters, and piece databases |
+| [CSET / CRSTMGR / L_COLORS](CSET-Format) | Per-piece color validation and registry roles |
+| [LPIECE](LPIECE-Format) | `(BrickTypeToken, BrickId)` descriptor mapping |
+| [Chassis CMB](CMB-Format) | Chassis model schema and brick-set references |
+| [CHAMPS](CHAMPS-Format) | Champion and hidden-chassis catalog |
+| [ConfigBytes mapping](ConfigBytes-Mapping) | Minifig part-index decoding |
 
 ### Independent Encodings (non-token formats)
 
 | Ext | Name | R/W | Description |
 |---|---|---|---|
+| [LRS](LRS-Format) | Save / Leaderboard | R/W | Fixed-struct binary — decoded header/leaderboards plus N × 640-byte car records; [ConfigBytes minifig mapping](ConfigBytes-Mapping) resolved |
 | [SRF](SRF-Format) | String Resources | R/W | UCS-2 string table with offset array — does NOT use token encoding |
-| [BMP](BMP-Format) | Bitmap | R | Custom RLE-compressed image — 4-bit palette, 8-bit palette, or direct RGB |
+| [BMP](BMP-Format) | Bitmap | R/W | Custom RLE-compressed image — reads 4-bit palette, 8-bit palette, or direct RGB; writes direct RGB blocks |
 
 ## Relationship Notes
 
@@ -104,7 +118,6 @@ Formats with independent encodings (SRF string tables, BMP image data) are also 
 | Ext | Notes |
 |---|---|
 | TMB | Material Physics Properties — no LibLR1 class yet |
-| LRS | Save/leaderboard format — no LibLR1 class; format unknown |
 
 ### Documented Elsewhere
 

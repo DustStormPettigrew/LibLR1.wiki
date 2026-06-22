@@ -18,23 +18,20 @@ This document is intended as the review/test handoff before renaming fields in `
 
 ## High-Level Summary
 
-- `RAB`, `BDB`, `FDB`, `SKB`, and parts of `WDB` are close to rename-ready.
+- `RAB`, `BDB`, `FDB` renames are complete. `TDB` and `CPB` partially renamed; `DDB` partially renamed (strings + DriverId + body-part indices done; Stat1–6 and Unknown34 remain).
 - `TRB` and `TIB` are structurally identified as trigger/timer data, but their inner fields still need behavioral mapping.
-- `EMB`, `EVB`, `MDB`, `MIB`, and `DDB` still need focused empirical testing before semantic renames.
-- One concrete parser issue was exposed during the audit in `LibLR1/Formats/BDB.cs`; see the parser findings section.
+- `EMB`, `EVB`, `MDB`, and `MIB` still need focused empirical testing before semantic renames.
+- `SKB` and billboard-related `WDB` fields are close to rename-ready.
 
 ## Fields With Strong Rename Candidates
 
 ### BDB
 
-- `Unknown27` and `Unknown2B` are very likely not generic unknown blocks.
-- The older parser treats them as:
-  - tree parent/leaf nodes
-  - region bounds
-  - visible region list
-- Best current interpretation:
-  - `Unknown27` -> spatial tree / BSP-like partition nodes
-  - `Unknown2B` -> visible-region table
+**Renames completed.**
+
+- `Unknown27` → `Tree` (`BDB_TreeNode[]`, polymorphic; nodes are `BDB_TreeParent` / `BDB_TreeLeaf`)
+- `Unknown2B` → `VisibleRegions` (`int[]`)
+- Inner node fields fully named: `Parent`, `Child1`, `Child2`, `SelectorX/Y/Z/Value` on parent nodes; `Parent`, `GraphOffset`, `GraphLength`, `CarInRegion`, `VisibleRegionOffset`, `VisibleRegionLength` on leaf nodes.
 
 ### RAB
 
@@ -49,17 +46,9 @@ These require in-game testing or camera-rig correlation before rename.
 
 ### FDB
 
-Binary Editor and the older parser strongly suggest:
+**Rename completed.**
 
-- `2A` is already known as the font RGB color field
-- `2C` is likely spacing / advance adjustment
-
-Observed install patterns strengthen that read:
-
-- `GFONTS.FDB` uses `2C` values from `-2` to `1`
-- `LEGOFNTS.FDB` uses `2C` values of `-1` and `0`
-
-So `Unknown2C` is a strong rename candidate to something like `Spacing` after confirmation.
+- `Unknown2C` → `Spacing` (int; per-font layout adjustment, values −2 to 1 observed across install corpus)
 
 ### SKB
 
@@ -212,12 +201,18 @@ Still needs menu-level testing before rename.
 
 ### DDB
 
-Likely structure:
+**Partial rename completed.**
 
-- `0x28`-`0x2B` -> driver asset refs
-- ints -> AI tuning values such as speed, aggression, difficulty, rubber-banding, or behavior class
+String properties named: `ModelRef1` (0x28), `SkeletonModel` (0x29), `ModelRef2` (0x2A), `AssetPrefix` (0x2B).
 
-Needs runtime comparison against known driver behavior.
+Integer properties partially named:
+- `DriverId` (0x33) — identity index referenced by other formats
+- `HatIndex` (0x35), `HeadIndex` (0x36), `BodyIndex` (0x37), `LegsIndex` (0x38) — PCB block indices for driver body parts
+- `Stat1–Stat6` (0x2C–0x31) — AI tuning parameters; specific semantics still require runtime mutation testing
+- `Unknown34` (0x34) — does not cleanly map to circuit number; semantics unresolved
+- `BossCircuit`, `BossTrack` (0x3A pair) — boss encounter circuit and track numbers
+
+Needs runtime comparison to resolve Stat1–6 and Unknown34.
 
 ## Partial Candidates By Format
 
@@ -248,10 +243,11 @@ are chassis behavior/config ints, not arbitrary values.
 
 ### CPB
 
-Likely:
+**Partial rename completed.**
 
-- direction float in `CPB_Checkpoint_Normal` is some checkpoint width/tolerance/orientation scalar
-- timing ints are lap/checkpoint timing parameters
+- `CPB_Checkpoint_Normal` → `CPB_Checkpoint_Direction`
+- Direction float `Unknown` → `VarD` (ben221199 naming; scalar semantics still unresolved)
+- Timing fields `Unknown1–4` → `VarA, VarB, VarC, VarD` (ben221199 naming; semantics unresolved)
 
 ### GDB
 
@@ -278,9 +274,9 @@ Likely:
 
 Review first, then rename in `LibLR1` once approved:
 
-- `BDB`
+- ~~`BDB`~~ — **done** (Tree, VisibleRegions, node fields)
 - ~~`RAB`~~ — **done** (`7945ee4`)
-- `FDB`
+- ~~`FDB`~~ — **done** (Spacing)
 - `SKB`
 - billboard-related `WDB` fields
 
@@ -400,23 +396,7 @@ Test:
 
 ## Parser Findings
 
-One concrete issue was exposed during the audit:
-
-- in `LibLR1/Formats/BDB.cs`, `BDB_Unknown28.Read` assigns `val.d` twice and never assigns `val.f`
-
-Current code pattern:
-
-- reads `d`
-- reads `e`
-- reads another float into `d` again
-- reads `g`
-
-Impact:
-
-- one parsed float is effectively lost
-- the object state is wrong even before semantic naming is settled
-
-This is a real parser bug and should be fixed independently of the unknown-field rename pass.
+The previously noted BDB parser bug (`BDB_Unknown28.Read` assigning `val.d` twice) does not exist in the current `LibLR1` source. Current `BDB_TreeParent.Read` correctly reads all 3 ints and all 4 floats into distinct fields. The audit note was either based on an older version or a transcription error.
 
 ## Recommended Next Step
 

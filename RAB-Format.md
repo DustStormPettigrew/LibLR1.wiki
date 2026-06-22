@@ -40,16 +40,16 @@ The track title string is read first (e.g. "Magma Moon") but is not used by the 
 | Main Triggers | `0x39` | `MainTriggerFileRef` | string | Logical `.trg` ref; resolves to `TRB` |
 | Global Scene | `0x40` | `GlobalWdfRef` | string | Logical `.wdf` ref; resolves to `/COMMON/global.WDB` |
 | Local Scene | `0x45` | `LocalWdfRef` | string | Logical `.wdf` ref; resolves to the track-local `WDB` |
-| Track Gameplay | `0x4A` | `TrackGameplayRef` | string | Logical `.tgf` ref; resolves to `TGB` on disk when present (not all tracks). |
+| Track Gameplay | `0x4A` | `TrackGameplayRef` | string | Logical `.tgf` ref; resolves to `TGB` on disk. Present in 5 of 14 race folders (RACEC0R1, RACEC0R2, RACEC2R0, RACEC2R3, RACEC3R0). TGB load confirmed in ProcMon trace for RACEC0R1; not restricted to RACEC3R0. |
 | Track Material | `0x43` | `TrackMaterial` | string | Logical `.tmt` ref; resolves to `TMB` material physics sidecar. Evidence: `racecXrY.tmt` → `TMB` across all 14 tracks. |
-| Track Objects | `0x31` | `TrackObjectsFile` | string | Logical `.tob` ref. No `.TOB` in loose install; JAM-resident suspected. Evidence: `racecXrY.tob` across all 14 tracks. |
-| Path File | `0x32` | `PathFile` | string | Logical `.pth` ref. No `.PTB` in loose install; JAM-resident suspected. Evidence: theme-named `.pth` (e.g. `castle.pth`, `desert.pth`) across all 14 tracks. |
+| Track Objects | `0x31` | `TrackObjectsFile` | string | Logical `.tob` ref. String preserved in RAB but no observed CreateFile dispatch in retail load trace. Suspected vestigial dev-pipeline reference; RE confirmation pending. Evidence: `racecXrY.tob` across all 14 tracks. |
+| Path File | `0x32` | `PathFile` | string | Logical `.pth` ref. String preserved in RAB but no observed CreateFile dispatch in retail load trace. Suspected vestigial dev-pipeline reference; RE confirmation pending. Evidence: theme-named `.pth` across all 14 tracks. |
 
 ### Audio
 
 | Property | Hex | Field | Type | Description |
 |---|---|---|---|---|
-| Music List | `0x30` | `MusicListFile` | string | Music file reference |
+| Music List | `0x30` | `MusicListFile` | string | Track music playlist. The string `"legomsc"` resolves to `GAMEDATA/<folder>/legomsc` at race start. Distinct from `MENUDATA/legomsc`, which is the menu playlist loaded at boot and on return-to-menu. Two separate files for two separate scenes; not alternate resolutions of the same reference. |
 | Sound List | `0x3F` | `SoundListFile` | string | Per-track sound effects list |
 | Common Sounds | `0x3C` | `CommonSoundsFile` | string | Shared sound bank (resolves to `COMMON/general.SBK`) |
 | Voice Bank | `0x3D` | `VoiceBank` | string | Circuit-level voice SBK (e.g. `voiceC0` → `VOICES/voiceC0.SBK`). Evidence across all 14 tracks. |
@@ -86,8 +86,19 @@ RAB string references typically use a "source/header" extension that the game re
 | `.sps` | `.SPB` | Start positions |
 | `.sky` | `.SKB` | Skybox gradient |
 | `.hzd` | `.HZB` | Hazard data |
-| `.pth` | `.PTB` | Path data (no loose .PTB in install; JAM-resident suspected) |
-| `.tob` | `.TOB` | Track objects (no loose .TOB in install; JAM-resident suspected) |
+| `.pth` | `.PTB` | Path data. String appears vestigial — see Vestigial Dev-Format References below. |
+| `.tob` | `.TOB` | Track objects. String appears vestigial — see Vestigial Dev-Format References below. |
+
+## Vestigial Dev-Format References
+
+Three RAB string properties carry source-side extension names that match the H/F→B convention (e.g. `.tob` → `.TOB`, `.pth` → `.PTB`) but have no corresponding dispatch in the retail engine:
+
+- **`TrackObjectsFile`** (`.tob` → `.TOB`): no `.TOB` in the loose install; not present in the extracted JAM (which contains only `*B` binaries); zero CreateFile attempts observed in a full ProcMon race-load trace.
+- **`PathFile`** (`.pth` → `.PTB`): same — no loose `.PTB`, not in JAM, no observed dispatch.
+
+The `.tgf` extension used by `TrackGameplayRef` follows the same convention (`.tgf` → `.TGB`) but **is** dispatched: `RACEC0R1.TGB` was observed loading in a ProcMon trace.
+
+**Likely explanation for `.tob` and `.pth`**: these are source-side intermediate format names frozen into the RAB during the dev/build pipeline and no longer dispatched by retail loader code. Status: strong hypothesis — RE confirmation of the RAB dispatch table is pending.
 
 ## Read/Write Support
 

@@ -23,10 +23,10 @@ Practical note on where texture transparency behavior lives across the `BMP`, `T
 `TDB` stores texture-level metadata.
 
 - `0x2A` / `IsBitmap` marks the texture as bitmap-backed.
-- `0x2C` / `Color2C` is the important transparency-related field.
-- `Color2C` is an RGB color, not RGBA.
+- `0x2C` / `ChromaKey` is the important transparency-related field.
+- `ChromaKey` is an RGB color, not RGBA.
 
-In practice, `TDB.Color2C` acts as a color-key transparency value for the texture.
+In practice, `TDB.ChromaKey` is the RGB color to treat as transparent (punch-through / color-key).
 
 ### MDB
 
@@ -42,13 +42,13 @@ This is separate from the `TDB` color key.
 When a texture appears transparent in downstream tools, the current working model is:
 
 1. `BMP` provides the pixels.
-2. `TDB.Color2C` provides the RGB color to treat as transparent.
+2. `TDB.ChromaKey` provides the RGB color to treat as transparent.
 3. `MDB.Alpha` provides whole-material opacity.
 
 So the transparency split is:
 
-- `TDB.Color2C` for punch-through / color-key transparency
-- `MDB.Alpha` for full-material alpha
+- `TDB.ChromaKey` — punch-through / color-key transparency
+- `MDB.Alpha` — whole-material alpha
 
 ## Scope Note
 

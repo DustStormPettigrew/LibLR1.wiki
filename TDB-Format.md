@@ -1,6 +1,6 @@
 # TDB — Texture List
 
-Named texture definitions with rendering flags.
+Named texture definitions with rendering flags. Stored as a dictionary of `TDB_Texture` entries, keyed by texture name.
 
 ## Top-Level Block
 
@@ -10,13 +10,21 @@ Named texture definitions with rendering flags.
 
 ## TDB_Texture Properties
 
-| Property | Hex | Type | Description |
-|---|---|---|---|
-| Bool28 | `0x28` | flag | Unknown |
-| IsBitmap | `0x2A` | flag | Texture uses BMP/TGA file |
-| Bool2B | `0x2B` | flag | Unknown |
-| Color 2C | `0x2C` | LRColor (RGB, no alpha, optional) | Optional RGB color field |
-| Bool2D | `0x2D` | flag | Unknown |
+| Property | Hex | Field | Type | Description |
+|---|---|---|---|---|
+| FlipVertical | `0x28` | `FlipVertical` | flag | Flip the texture image vertically |
+| Unknown 29 | `0x29` | `HasUnknown29` + `Unknown29` | flag + int | Present in some textures; value semantics unresolved |
+| IsBitmap | `0x2A` | `IsBitmap` | flag | Texture references a BMP file (vs. TGA) |
+| IsTga | `0x2B` | `IsTga` | flag | Texture references a TGA file |
+| ChromaKey | `0x2C` | `HasChromaKey` + `ChromaKey` | flag + LRColor (RGB, no alpha) | Color to treat as transparent (punch-through / color-key) |
+| Bool2D | `0x2D` | `Bool2D` | flag | Unknown flag |
+| Unknown 2E | `0x2E` | `Unknown2E` | flag | Bare flag; semantics unresolved |
+
+All properties are optional. Flags are emitted as a bare token byte with no value; `0x29` emits a token followed by one int.
+
+## Transparency
+
+`TDB.ChromaKey` (property `0x2C`) is the RGB color treated as transparent when rendering the texture. See [BMP, TDB, and MDB Transparency Relationship](BMP-TDB-MDB-Transparency) for how this interacts with `MDB.Alpha`.
 
 ## Read/Write Support
 

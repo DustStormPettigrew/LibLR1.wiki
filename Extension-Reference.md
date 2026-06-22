@@ -19,9 +19,9 @@ RAB string references use a "source/header" extension rather than the on-disk co
 | `.sps` | `.SPB` | `SPB` | Start positions |
 | `.hzd` | `.HZB` | `HZB` | Hazard data |
 | `.tmt` | `.TMB` | *(no class)* | Track material physics. Confirmed via RAB corpus: `racecXrY.tmt` → `TMB` across all 14 tracks. |
-| `.tgf` | `.TGB` | `TGB` | Track gameplay sidecar. Present in a subset of tracks only. |
-| `.pth` | `.PTB` | *(no class)* | Path data. **TODO**: no loose `.PTB` found in install; JAM-resident suspected. No parser class exists. Confirmed as a RAB string ref across all 14 tracks via `03-Track-Loading-Graph.md`. |
-| `.tob` | `.TOB` | *(no class)* | Track objects. **TODO**: no loose `.TOB` found in install; JAM-resident suspected. No parser class exists. Confirmed as a RAB string ref across all 14 tracks via `03-Track-Loading-Graph.md`. |
+| `.tgf` | `.TGB` | `TGB` | Track gameplay sidecar. Present in 5 of 14 race folders; TGB load confirmed in ProcMon trace (RACEC0R1). |
+| `.pth` | `.PTB` | *(no class)* | Path data. Referenced in RAB strings across all 14 tracks (`castle.pth`, `space.pth`, etc.) but never observed on disk, in the extracted JAM, or in retail load traces. Suspected vestigial dev-pipeline reference — source-side format name frozen into the RAB, no longer dispatched by retail code. RE confirmation pending. No parser class. |
+| `.tob` | `.TOB` | *(no class)* | Track objects. Referenced in RAB strings across all 14 tracks (`racecXrY.tob`) but never observed on disk, in the extracted JAM, or in retail load traces. Suspected vestigial dev-pipeline reference — source-side format name frozen into the RAB, no longer dispatched by retail code. RE confirmation pending. No parser class. |
 
 ### Implicit Extension References
 
@@ -44,7 +44,7 @@ The powerup files use the same `*F` / `*B` split for `.pwf` → `.PWB` and `.maf
 | `.CCB` | NPC Car List | 2 |
 | `.CDB` | Cutscene | 17 |
 | `.CEB` | Cutscene Events | 17 |
-| `.CMB` | *(unknown)* | 2 |
+| `.CMB` | Chassis Definitions | 2 |
 | `.CPB` | Checkpoint Layout | 13 |
 | `.CRB` | Circuit Listing | 1 |
 | `.DDB` | NPC Driver List | 2 |
@@ -56,7 +56,7 @@ The powerup files use the same `*F` / `*B` split for `.pwf` → `.PWB` and `.maf
 | `.GHB` | Ghost Path | 12 |
 | `.HZB` | Hazard Data | 14 |
 | `.IDB` | 2D Image List | 23 |
-| `.LEB` | Lego Brick List | 16 |
+| `.LEB` | LEGO Piece Lists | 16 |
 | `.LSB` | Loading Screen | 14 |
 | `.MAB` | Material Animations | 42 |
 | `.MDB` | Material List | 208 |
@@ -66,10 +66,11 @@ The powerup files use the same `*F` / `*B` split for `.pwf` → `.PWB` and `.maf
 | `.PWB` | Powerup Layout | 26 |
 | `.RAB` | Track Header | 14 |
 | `.RCB` | Race Listing | 1 |
-| `.RRB` | NPC Path | 208 |
+| `.RRB` | NPC Path | 215 |
 | `.SDB` | Skeleton Structure | 417 |
 | `.SKB` | Skybox Gradient | 14 |
 | `.SPB` | Start Positions | 14 |
+| `.LRS` | [Save / Leaderboard](LRS-Format) - [ConfigBytes mapping](ConfigBytes-Mapping) resolved | 12 |
 | `.SRF` | String Resources | 199 |
 | `.TDB` | Texture List | 162 |
 | `.TGB` | Track Gameplay | 5 |
@@ -80,14 +81,14 @@ The powerup files use the same `*F` / `*B` split for `.pwf` → `.PWB` and `.maf
 
 ### In install, no LibLR1 class
 
-| Ext | Count | Notes |
+| Ext / Name | Count | Notes |
 |---|---|---|
-| `.LRS` | 12 | Likely save/leaderboard format |
 | `.IMA` | 2 | Unknown |
 | `.GZF` | 1 | Unknown |
 | `.PLY` | 4 | Possibly an export/mesh format |
-| `.TUN` | 51 | Audio sequence/timing files |
+| `.TUN` | 51 | Audio sequence/timing files (IMA ADPCM). Referenced from LEGOMSC playlists. |
 | `.SBK` | 63 | Sound bank (referenced from RAB; see [Sound Banks](RAB-Format)) |
+| `LEGOMSC` | 15+ | ASCII playlist manifest (no extension). Plain text, CRLF, positional TUN list. One per track folder + one in MENUDATA. No LibLR1 parser class — trivial to read with `File.ReadAllLines`. See [Music-System](Music-System). |
 
 ### Standard/non-game formats
 

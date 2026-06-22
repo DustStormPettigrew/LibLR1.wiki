@@ -39,7 +39,14 @@ The RLE algorithm was reverse-engineered by **Sluicer**.
 
 ## Read/Write Support
 
-Read only. No encoder implemented.
+Read and write.
+
+Current write support emits:
+
+- direct RGB (`0x98`)
+- raw blocks where `blockLengthCompressed == blockLengthDecompressed`
+
+Palettized output and LR1 RLE encoding are not implemented yet.
 
 ---
 
