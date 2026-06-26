@@ -101,6 +101,7 @@ Formats with independent encodings (SRF string tables, BMP image data) are also 
 | [LRS](LRS-Format) | Save / Leaderboard | R/W | Fixed-struct binary — decoded header/leaderboards plus N × 640-byte car records; [ConfigBytes minifig mapping](ConfigBytes-Mapping) resolved |
 | [SRF](SRF-Format) | String Resources | R/W | UCS-2 string table with offset array — does NOT use token encoding |
 | [BMP](BMP-Format) | Bitmap | R/W | Custom RLE-compressed image — reads 4-bit palette, 8-bit palette, or direct RGB; writes direct RGB blocks |
+| [JAM](JAM-Format) | Archive Container | R/W | `LJAM` recursive directory and raw-payload container; extract, rebuild, and targeted replacement support |
 
 ## Relationship Notes
 
@@ -123,7 +124,6 @@ Formats with independent encodings (SRF string tables, BMP image data) are also 
 
 | Format | Repo | Notes |
 |---|---|---|
-| JAM | [JAM-Extractor](https://github.com/JrMasterModelBuilder/JAM-Extractor) (fork planned) | Archive container |
 | ALP / TUN | TUN tool (planned) | Audio formats |
 | TGA | N/A | Standard Targa |
 | PLY | TBD | Export format |
@@ -139,7 +139,7 @@ Formats with independent encodings (SRF string tables, BMP image data) are also 
 |---|---|
 | **Will Kirkby** (origamiguy / dead_name) | Created LibLR1 and LR1BinaryEditor; decoded the binary keyword format |
 | **Cyrem** | Founded LR1 modding research on RRU; SRF Editor |
-| **JrMasterModelBuilder** | JAM file extractor |
+| **[JrMasterModelBuilder](https://github.com/JrMasterModelBuilder)** | Created the [JAM Extractor](https://github.com/JrMasterModelBuilder/JAM-Extractor), the community tool that established practical LEGO Racers JAM extraction. |
 | **grappigegovert** | GDB to PLY converter; GDB File Viewer; track editor |
 | **Fluffy Cupcake** | Empty JAM discovery; vertex color tools |
 | **Jimbob** | MDB material research |

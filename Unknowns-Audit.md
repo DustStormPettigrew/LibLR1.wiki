@@ -82,29 +82,43 @@ Likely but not yet final:
 
 ### TRB
 
-This is clearly trigger data rather than an unidentified format.
+Resolved by corpus dump (275 records / 28 files) and Ghidra trace of `trb_load` / `trigger_base_record_read`. Canonical field semantics in [TRB-Format](TRB-Format.md):
 
-Current structural mapping:
+- `Vec29` → `Position` (world-space trigger center)
+- `Float2A` → `Radius`
+- `String2D` → `Name` (dispatcher key; load-time resolved to index into table at game-state `+0xA8`)
+- `Int2E` → `UnusedInt2E` (dev-only; 1 / 275 records, NEWTRIG)
+- `Bool2F` and `Name` are mutually exclusive; together with `Int2B` they define three disjoint trigger classes (Ambient / Named / Anonymous-main). See [TRB-Format § Trigger Classes](TRB-Format.md#trigger-classes).
 
-- `Vec29` -> trigger position
-- `Float2A` -> likely radius/range/extent
-- `Int2B` -> likely trigger type or mode
-- `String2D` -> likely target/event/script name
-- `Int2E` -> likely target id / parameter
-- `Bool2F` -> mode flag
+Open items:
 
-Still needs in-game testing before rename.
+- `Int2B` consumer site at runtime (record offset `+0x04`). The corpus identifies it as a per-track, hand-assigned trigger ID, banded by class. Behavioral semantics require Ghidra trace.
+- Sibling format at `0x00446e80` — **resolved**: same TRB on-disk format, lighter runtime pipeline (0x3C-byte runtime record for ambient triggers, ENVIRON.TRB). See [TRB-Format § Runtime Layout](TRB-Format.md#runtime-layout).
+- `trb_load` (`0x00445b70`) decompilation. The shared base reader handles only `0x29` / `0x2A` / `0x2B` / `0x2F`; properties `0x2C` (UnusedFlag), `0x2D` (Name), and `0x2E` (UnusedInt2E) must be intercepted by `trb_load` before delegation. Decomp will confirm the dispatch shape and whether `0x2C` is actually handled or unsupported entirely.
+- Source of the runtime `LR_CheckpointTrigger[+0x20]` type field (0=exit, 1=start/finish, 2=intermediate). Not TRB, not CPB; construction site unidentified.
 
 ### TIB
 
-This is clearly timer data.
+Timer Binary. 14 shipped files (`TIMER.TIB`, one per track), sizes 10–85 bytes. Loader is `lr_process_renderer_004468e0` (the third trigger-file load in `lr_update_game_state_00419b20`). Independent from the shared TRB base reader — has its own inline property switch.
 
-Current structural mapping:
+Decoded shape (Ghidra, 2026-06-25):
 
-- `Int28`, `Int29`, `Int2A`, `Int2D` -> timer parameters
-- inline `0x2B` parser bodge suggests a real flag/marker exists and is not modeled
+| Property | Hex | Type | Notes |
+|---|---|---|---|
+| Int28 | `0x28` | int | May appear with explicit value (preceded by `0x2B` sub-marker) or "bare" (use reader's default — `this_00[0xe]`, usually 0). Bare/explicit recorded in a presence bitmask (bit 1). |
+| Int29 | `0x29` | int | Same explicit/bare protocol as `0x28`, presence bit 2. When explicit, the loaded value is interpreted as a **range upper bound** and randomized at load (`lr_process_renderer_00446590` applies a PRNG-table mod). |
+| Int2A | `0x2A` | int | Always explicit (direct `read_integral`); no sub-marker. |
+| Int2D | `0x2D` | int | Always explicit. When `0`, the record initializer calls `FUN_00446880(this, randomized_Int29)` — likely a registration / hook install. |
 
-Still needs behavioral testing.
+Runtime record size: 0x24 bytes (same as CPB). 3-bit presence bitmask (`uVar7`) stored at runtime `+0x1C` with bit 0 masked off (`& 0xfffffffe`).
+
+**LibLR1's current `TIB.cs` is incorrect.** It reads `0x2B` as a standalone int-with-header property. Against any real file that carries `0x28 [0x2B] <int>` or `0x29 [0x2B] <int>`, the current parser will misalign because the byte `0x2B` after `0x28` is not a type token. It has not crashed in practice only because no shipped TIB has been observed to exercise the explicit-`0x28` / explicit-`0x29` paths — most files are tiny (10-byte empty blocks).
+
+Open items:
+
+- Build `LR1Tools/TIBPropertyDump/` (empirical raw-byte dump) and run against all 14 shipped files to record the actual byte-level shape per record.
+- Decompile `lr_reader_read_integral` (`0x00479220`) to resolve whether it consumes the `0x2B` sub-marker itself or expects it pre-consumed; the answer dictates the exact form of `TIB.cs`'s read loop.
+- Patch `TIB.cs` and `tib.py` based on dump output and the resolved `lr_reader_read_integral` semantics.
 
 ### RRB
 
@@ -243,11 +257,17 @@ are chassis behavior/config ints, not arbitrary values.
 
 ### CPB
 
-**Partial rename completed.**
+**Rename completed** based on corpus dump (713 records across 13 RACE.CPB files) and Ghidra trace of `cpb_record_read` (`0x00403510`).
 
-- `CPB_Checkpoint_Normal` → `CPB_Checkpoint_Direction`
-- Direction float `Unknown` → `VarD` (ben221199 naming; scalar semantics still unresolved)
-- Timing fields `Unknown1–4` → `VarA, VarB, VarC, VarD` (ben221199 naming; semantics unresolved)
+- `CPB_Checkpoint_Timing` → `CPB_Checkpoint_NextLinks`
+- `Timing.VarA` → `NextPrimary` (main race traversal next-link)
+- `Timing.VarB` → `NextAlternate1` (alternate-path next; sentinel `255`)
+- `Timing.VarC` → `NextAlternate2` (second alternate-path next; sentinel `255`)
+- `Timing.VarD` → `UnusedNextLink` (reserved; `255` in all shipped records)
+- `Direction.VarD` → `PlaneOffset` (plane equation D constant)
+- `CPB_Checkpoint.Timing` → `CPB_Checkpoint.NextLinks`
+
+No remaining unresolved fields in CPB.
 
 ### GDB
 
