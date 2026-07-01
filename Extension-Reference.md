@@ -62,7 +62,7 @@ The powerup files use the same `*F` / `*B` split for `.pwf` → `.PWB` and `.maf
 | `.MAB` | Material Animations | 42 |
 | `.MDB` | Material List | 208 |
 | `.MIB` | Menu Interface | 31 |
-| `.MSB` | *(unknown)* | 9 |
+| `.MSB` | Menu Style | 9 |
 | `.PCB` | *(unknown)* | 1 |
 | `.PWB` | Powerup Layout | 26 |
 | `.RAB` | Track Header | 14 |

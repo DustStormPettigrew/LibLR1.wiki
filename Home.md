@@ -78,8 +78,10 @@ Formats with independent encodings (SRF string tables, BMP image data) are also 
 | Ext | Name | R/W | Description |
 |---|---|---|---|
 | [FDB](FDB-Format) | Font Database | R/W | Named font definitions with RGB color, character order, and small spacing-like integer |
+| [IDB](IDB-Format) | 2D Image List | R/W | Named image render flags and optional RGB key/color values |
 | [LEB](LEB-Format) | LEGO Piece Lists | R/W | Racer-builder piece rosters, color list, and visual piece geometry catalog |
 | [MIB](MIB-Format) | Menu Interface | R/W | UI layout — image items, text items, scene views, text buttons; hierarchical positioning |
+| [MSB](MSB-Format) | Menu Style | R/W | Menu sprite, font, color, layout, button, slider, and scene style records |
 | [LSB](LSB-Format) | Loading Screen | R/W | Loading screen — image name, icon positions, ordinal |
 
 ### Racer Builder & Save Data
