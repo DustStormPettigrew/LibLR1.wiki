@@ -27,7 +27,7 @@ Formats with independent encodings (SRF string tables, BMP image data) are also 
 | [BVB](BVB-Format) | Collision Mesh | R | Physics collision geometry — vertices, polygons with material index, polygon ranges |
 | [TDB](TDB-Format) | Texture List | R/W | Named texture entries with bitmap/color flags |
 | [MDB](MDB-Format) | Material List | R/W | Named materials — ambient/diffuse color, texture name, alpha, boolean flags |
-| TMB | Material Physics | — | *No LibLR1 class yet; dedicated wiki page pending.* |
+| [TMB](TMB-Format) | Material Physics | R/W | Named track material physics properties; semantic names still token-based |
 | [MAB](MAB-Format) | Material Animations | R/W | Material frame sequences and animation definitions (offset, length, speed) |
 | [BDB](BDB-Format) | Bounding Data | R | Bounding boxes and unknown spatial data; referenced by WDB |
 
@@ -102,6 +102,7 @@ Formats with independent encodings (SRF string tables, BMP image data) are also 
 | [SRF](SRF-Format) | String Resources | R/W | UCS-2 string table with offset array — does NOT use token encoding |
 | [BMP](BMP-Format) | Bitmap | R/W | Custom RLE-compressed image — reads 4-bit palette, 8-bit palette, or direct RGB; writes direct RGB blocks |
 | [JAM](JAM-Format) | Archive Container | R/W | `LJAM` recursive directory and raw-payload container; extract, rebuild, and targeted replacement support |
+| [SBK](SBK-Format) | Sound Bank | R/W | ASCII PCM sound list with optional directory prefix |
 
 ## Relationship Notes
 
@@ -113,12 +114,6 @@ Formats with independent encodings (SRF string tables, BMP image data) are also 
 |---|---|---|
 | [TIB](TIB-Format) | Timer Binary | Array of structs with int properties; has a `0x2B bodge` workaround |
 | [TRB](TRB-Format) | Unknown | Array of structs with Vec3, float, int, string, bool properties |
-
-### Not Yet Implemented in LibLR1
-
-| Ext | Notes |
-|---|---|
-| TMB | Material Physics Properties — no LibLR1 class yet |
 
 ### Documented Elsewhere
 

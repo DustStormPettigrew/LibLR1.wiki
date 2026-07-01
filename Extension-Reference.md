@@ -18,7 +18,7 @@ RAB string references use a "source/header" extension rather than the on-disk co
 | `.fdf` | `.FDB` | `FDB` | Font database |
 | `.sps` | `.SPB` | `SPB` | Start positions |
 | `.hzd` | `.HZB` | `HZB` | Hazard data |
-| `.tmt` | `.TMB` | *(no class)* | Track material physics. Confirmed via RAB corpus: `racecXrY.tmt` → `TMB` across all 14 tracks. |
+| `.tmt` | `.TMB` | `TMB` | Track material physics. Confirmed via RAB corpus: `racecXrY.tmt` → `TMB` across all 14 tracks. |
 | `.tgf` | `.TGB` | `TGB` | Track gameplay sidecar. Present in 5 of 14 race folders; TGB load confirmed in ProcMon trace (RACEC0R1). |
 | `.pth` | `.PTB` | *(no class)* | Path data. Referenced in RAB strings across all 14 tracks (`castle.pth`, `space.pth`, etc.) but never observed on disk, in the extracted JAM, or in retail load traces. Suspected vestigial dev-pipeline reference — source-side format name frozen into the RAB, no longer dispatched by retail code. RE confirmation pending. No parser class. |
 | `.tob` | `.TOB` | *(no class)* | Track objects. Referenced in RAB strings across all 14 tracks (`racecXrY.tob`) but never observed on disk, in the extracted JAM, or in retail load traces. Suspected vestigial dev-pipeline reference — source-side format name frozen into the RAB, no longer dispatched by retail code. RE confirmation pending. No parser class. |
@@ -56,6 +56,7 @@ The powerup files use the same `*F` / `*B` split for `.pwf` → `.PWB` and `.maf
 | `.GHB` | Ghost Path | 12 |
 | `.HZB` | Hazard Data | 14 |
 | `.IDB` | 2D Image List | 23 |
+| `.JAM` | Archive Container | 2 |
 | `.LEB` | LEGO Piece Lists | 16 |
 | `.LSB` | Loading Screen | 14 |
 | `.MAB` | Material Animations | 42 |
@@ -69,6 +70,7 @@ The powerup files use the same `*F` / `*B` split for `.pwf` → `.PWB` and `.maf
 | `.RRB` | NPC Path | 215 |
 | `.SDB` | Skeleton Structure | 417 |
 | `.SKB` | Skybox Gradient | 14 |
+| `.SBK` | Sound Bank | 63 |
 | `.SPB` | Start Positions | 14 |
 | `.LRS` | [Save / Leaderboard](LRS-Format) - [ConfigBytes mapping](ConfigBytes-Mapping) resolved | 12 |
 | `.SRF` | String Resources | 199 |
@@ -87,7 +89,6 @@ The powerup files use the same `*F` / `*B` split for `.pwf` → `.PWB` and `.maf
 | `.GZF` | 1 | Unknown |
 | `.PLY` | 4 | Possibly an export/mesh format |
 | `.TUN` | 51 | Audio sequence/timing files (IMA ADPCM). Referenced from LEGOMSC playlists. |
-| `.SBK` | 63 | Sound bank (referenced from RAB; see [Sound Banks](RAB-Format)) |
 | `LEGOMSC` | 15+ | ASCII playlist manifest (no extension). Plain text, CRLF, positional TUN list. One per track folder + one in MENUDATA. No LibLR1 parser class — trivial to read with `File.ReadAllLines`. See [Music-System](Music-System). |
 
 ### Standard/non-game formats

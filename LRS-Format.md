@@ -2,6 +2,14 @@
 
 > 2026-06 LRS correction: the input, SetTag, and color sections below are superseded by the following canonical model. Older tables remain as historical investigation notes only.
 
+## Save-Slot Storage Layout
+
+The game's save manager exposes **16 slots** (indices `0..15`), each backed by a numbered subdirectory under `<install>\Save\` (e.g., `Save\0\`, `Save\1\`, ...). The manager constructor at `lr_save_manager_construct` (`0x00497b50`) allocates all 16 child slot objects, and each slot's `ensure_directory` step (`0x004b2fe0`) calls `CreateDirectoryA` on first access — which is why fresh PC installs end up with `Save\0..Save\15` precreated.
+
+On PC the active slot count is **immediately capped to 1** in `lr_save_manager_init_pc` (`0x0042a4e0`): the manager reports `0x10`, the init wrapper clamps to `1` if greater, and only slot index `0` is requested thereafter. The save filename inside any slot is hard-coded as `LEGORac1` (`0x0042aa00`, `0x0042aa30`).
+
+Folders `Save\1\` through `Save\15\` are **vestigial console-era infrastructure** with no PC entry point. There is no hidden multi-save selector in the shipped PC build.
+
 ## Input Devices and Keyboard Layouts
 
 `0x036A` and `0x036E` select the input device for player 1 and player 2 respectively: `0x00` gamepad, `0x02` keyboard layout 1, `0x03` layout 2, and `0x04` layout 3. Preserve unknown `0x01` unchanged. The keyboard data is three shared layouts, not P1/P2 binding data. `0x0438-0x047F` is reserved/unused header padding and must be preserved unchanged.

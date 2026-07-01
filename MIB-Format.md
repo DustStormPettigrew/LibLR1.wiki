@@ -26,10 +26,12 @@ Each item is:
 | `0x3B` | navigation arrow |
 | `0x3E` | container |
 | `0x42` | 3D platform / rotating-minifig showcase |
+| `0x43` | text-button-style item |
 | `0x45` | page entry with image |
-| `0x46` | clickable button |
 
-`0x36` opens a layout box (`0x05 ... 0x06`). Its attributes are `0x2F` rectangle (four `INT32`: x, y, width, height), `0x31` parent/style reference, and `0x32` state/id. Other observed item attributes are `0x2D` image reference, `0x33` color/flag, `0x28` eight nine-slice sprite strings, `0x2A` eight nine-slice metrics, and `0x2E` nine single-precision floats for a 3D transform. The semantic meaning of `0x32` and `0x33` is not fully resolved.
+`0x36` opens a layout box (`0x05 ... 0x06`). Its attributes are `0x2F` rectangle (four `INT32`: x, y, width, height), `0x31` parent/style reference, and `0x32` state/id. Other observed item attributes are `0x2D` image reference, `0x33` color/flag, `0x28` eight nine-slice sprite strings, `0x29` font reference string, `0x2A` eight nine-slice metrics, and `0x2E` nine single-precision floats for a 3D transform. The semantic meaning of `0x32` and `0x33` is not fully resolved.
+
+LibLR1 retains a legacy `0x46` text-button section reader/writer, but the current Ghidra dispatcher and shipped installed `.MIB` corpus do not show a `0x46` MIB section.
 
 ## Container references and runtime slots
 

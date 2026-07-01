@@ -50,6 +50,24 @@ Follow each `DirectoryRecord` offset recursively to enumerate the tree. File pay
 - `JAM` rejects empty names, path separators, non-ASCII names, table cycles, out-of-range offsets, and malformed record counts.
 - Extraction resolves every entry below the requested output directory and will not write a path that escapes it.
 
+## Loose-File Fallback
+
+The game tolerates assets that are absent from the archive. Asset opens go through the relative-path resolver at `lr_open_asset_relative` (`0x00477d20`), which:
+
+1. Probes the active JAM for the requested path.
+2. If the JAM call returns any code other than `8`, propagates that result.
+3. If the JAM call returns `8` (not-found), falls through to a plain `CreateFileA` against the same relative path under the install directory.
+
+Result code `8` is therefore the "miss, try disk" sentinel — not a hard error.
+
+This single fallback explains three observed behaviours:
+
+- The game runs against a **60-byte empty JAM** (`LJAM` magic + two empty top-level directories `GAMEDATA` and `MENUDATA`) as long as the matching loose files exist on disk. The validator at `lr_jam_validate_magic` (`0x004b0750`) only checks the magic; an empty directory tree is well-formed.
+- LEGO Racers Online and other community mods inject patched assets simply by placing loose files next to the archive, with no rebuild step.
+- During development, partial extraction is sufficient for testing — only the files being modified need to exist on disk.
+
+The archive name itself (`lego.jam`) is registered through the renderer's `set_app_identity` (vtable `+0x0C`) in `lr_engine_init` at `0x004118e0`. The JAM is opened by `lr_jam_open_archive` (`0x00489740`).
+
 ## LibLR1 API
 
 ```csharp
