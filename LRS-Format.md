@@ -56,17 +56,18 @@ The `.LRS` extension is used by LEGO Racers for three distinct file types that s
 
 Also present: `MENUDATA\<lang>\QBUILD.LRS` (one per language subdirectory, 11 copies). Behavioral differences live at the engine layer. The on-disk format is identical across all three.
 
-**Does NOT use the token-based binary encoding.** `BinaryFileHelper.Decompress()` is not applicable. Reads as raw fixed-struct binary.
+**Does NOT use the token-based binary encoding.** `BinaryFileHelper.Decompress()` is not applicable. The file is fixed-record data wrapped in the save block codec: each 128-byte file block stores 127 data bytes followed by a one-byte arithmetic checksum.
 
 ## File-Level Layout
 
 ```
-Offset   Size       Field
-0x0000   1152       Header / progression / leaderboard data (see Header Structure)
-0x0480   N × 640    Car record array
+Offset   Encoded size   Decoded size   Field
+0x0000   1152           1143           Header / progression / leaderboard data (see Header Structure)
+0x0480   N × 640        N × 557        Car record array
 ```
 
 - **Physical record count** is NOT stored in the file. Derive on read: `N = (fileSize - 1152) / 640`.
+- The checksum wrapper is the only encoding layer: `1143 / 127 = 9` header blocks and `ceil(557 / 127) = 5` blocks per racer record. Checksum bytes are not part of the decoded header or car payload.
 - The formula is exact for known samples:
   - `DEFAULT.LRS` (10 112 bytes): 14 records
   - `QBUILD.LRS` (17 152 bytes): 25 records
@@ -74,7 +75,7 @@ Offset   Size       Field
 
 ## Header Structure
 
-The header is exactly `0x480` (1152) bytes. The decoded portions below were verified against `DEFAULT.LRS`, `QBUILD.LRS`, controlled progression saves (`100/110/111/112_LEGORac1`), and `ALL_LEGORac1`.
+The on-disk header is exactly `0x480` (1152) encoded bytes and decodes to `0x477` (1143) data bytes. The decoded portions below were verified against `DEFAULT.LRS`, `QBUILD.LRS`, controlled progression saves (`100/110/111/112_LEGORac1`), and `ALL_LEGORac1`.
 
 ### File Flags And Counters
 
@@ -82,7 +83,7 @@ The header is exactly `0x480` (1152) bytes. The decoded portions below were veri
 |---|---:|---|---|
 | `0x0000-0x0001` | 2 | Magic | Constant ASCII `"LR"` (`4C 52`) |
 | `0x0002` | 1 | Active racer count | `uint8`. Active roster entries, not physical record-array length. Verified: DEFAULT=`4`, QBUILD=`24`, one-racer save=`1`, six-racer save=`6`, fully-unlocked save=`25` (`0x19`). |
-| `0x0003-0x0004` | 2 | Format/version bytes | Constant `80 04` in all tested files; semantics open. |
+| `0x0003-0x0004` | 2 | Encoded header size | Constant `80 04`; big-endian `0x0480`, the encoded header length. |
 | `0x0005` | 1 | Boss-set unlock flags | `uint8` bitmask. `00` = none unlocked; `FF` = all unlocked. Fully mapped below. |
 | `0x0006` | 1 | Circuit-cleared flags | `uint8` bitmask. Bits 1-6 are mapped below; bits 0 and 7 remain open. |
 | `0x0007` | 1 | VV time-trial flags, low byte | Bits 0-7 correspond to leaderboard blocks 0-7. |
@@ -228,14 +229,11 @@ Each binding occupies a four-byte slot. P1's scancode is at `+1`; P2's first six
 
 #### Session State Bytes
 
-| Offset | Field | Notes |
-|---|---|---|
-| `0x037F` | StateA | Session state byte; changes with options, driver selection, and other save events. Preserve on round-trip; semantics unknown. |
-| `0x03FF` | StateB | Session state byte overlapping the binding-table layout. Preserve on round-trip; semantics unknown. |
+Earlier notes treated file offsets `0x037F` and `0x03FF` as session-state bytes. Both offsets end in `0x7F` within their 128-byte save blocks, so they are checksum bytes in the save block wrapper and are not decoded header fields.
 
-### Engine Quirk: Leaderboard Name Padding
+### Save Block Checksums
 
-The leaderboard-block-1 name padding includes file offset `0x007F`. Its value is unstable, non-monotonic engine memory—not a checksum or save-event counter. The game may not zero-fill complete name buffers before writing, allowing stale memory to remain after the null terminator. Preserve raw header bytes when round-tripping.
+The game validates every 128-byte file block before copying the first 127 bytes into memory. File offsets ending in `0x7F` within each block are checksum bytes, not header or record payload. Readers should expose decoded data to format consumers and preserve/write the checksum wrapper at the file boundary.
 
 ### File Mutation Behavior
 
@@ -245,9 +243,9 @@ The leaderboard-block-1 name padding includes file offset `0x007F`. Its value is
 
 LibLR1 preserves residual slots by default for byte-identical round-trips. `LRS.NormalizeOnSave = true` zero-fills physical slots beyond `ActiveRacerCount` for a clean save.
 
-## Per-Record Layout (640 bytes each)
+## Per-Record Layout
 
-All fields little-endian.
+Each file record is `0x280` (640) encoded bytes and decodes to `0x22D` (557) data bytes. All fields little-endian.
 
 | Record Offset | Size | Type | Field | Notes |
 |---|---:|---|---|---|
@@ -259,7 +257,7 @@ All fields little-endian.
 | 0x2B | 5 | byte[5] | HeaderPad | Padding/flags; preserve raw |
 | 0x30 | 3 | byte[3] | KartMetadata / TemplateMarker | Byte 0 is a chassis-scoped build-style/handling-category identifier inherited from the source QuickBuild template when a kart is loaded or edited. It is not a global ordinal: different templates on the same chassis may share a value. Exact runtime semantics remain open; see the observed matrix below. |
 | 0x33 | `(BrickCount - 1) * 8` | BrickPlacement[] | Bricks | Sequential standard brick records |
-| after bricks | variable | byte[] | TrailingBytes | Padding and unsupported extended-form data; preserve raw |
+| after bricks | variable | byte[] | TrailingBytes | Padding and unsupported extended-form data; preserve decoded bytes |
 
 **Brick count note:** `BrickCount` includes the chassis as implicit brick #0. For fully decoded standard records, stored `BrickPlacement` entries = `BrickCount - 1`. Empty/sentinel slots may use `BrickCount = 0`.
 
@@ -501,7 +499,7 @@ Source: TCRF and hex validation. See `lrs-tester-results.md`.
 
 ## QBUILD <-> Player Save Equivalence
 
-QBUILD.LRS records and their saved-into-roster copies preserve the brick region verbatim. Earlier comparison notes incorrectly called `0x07F` a per-kart checksum. It is a **file** offset inside leaderboard block 1's lap-record name-padding bytes, not part of a car record. Its changes are side effects of leaderboard updates and stale name-buffer writes.
+QBUILD.LRS records and their saved-into-roster copies preserve the decoded brick region verbatim. File offset `0x007F` is a save-block checksum byte, not leaderboard padding and not part of a car record.
 
 ## LibLR1 Classes
 
@@ -511,16 +509,16 @@ QBUILD.LRS records and their saved-into-roster copies preserve the brick region 
 | `LRSCar` | Per-record data (Name, ConfigBytes, RecordId, ChassisTag, BrickCount, HeaderPad, KartMetadata, Bricks, TrailingBytes) |
 | `BrickPlacement` | Standard 8-byte brick placement record |
 
-Constructor accepts a file path or a `Stream`. Both `LRS(string)` and `LRS(Stream)` read the full file. `Write(string)` and `Write(Stream)` emit a byte-identical reproduction for unmodified files.
+Constructor accepts a file path or a `Stream`. Both `LRS(string)` and `LRS(Stream)` decode the save block wrapper and expose decoded header/record data. `Write(string)` and `Write(Stream)` re-encode checksummed blocks and emit a byte-identical reproduction for unmodified files.
 
 ## Open Issues
 
 | Issue | What would close it |
 |---|---|
-| Format/version bytes at `0x0003-0x0004` | Identify their engine-side version/format role |
+| Additional header bytes near the settings/input region | Isolate one time-trial, QBUILD custom-kart save, or sandbox-race result. |
 | Circuit-cleared flag bits 0 and 7 at `0x0006` | Controlled tutorial/final-state experiments; bits remain unset in current saves |
 | Leaderboard pair rationale | Correlate the six fixed pairs with executable/internal track IDs |
-| Detailed structure of `0x0360-0x047F` | Championship progression is excluded: C0-C7 are byte-identical in this region. Isolate one time-trial, QBUILD custom-kart save, or sandbox-race result. |
+| Detailed structure of the decoded settings/input tail | Championship progression is excluded: C0-C7 are byte-identical in this region. |
 | Snapshot face byte at record offset `+0x7F` | Partially resolved: face indices step by two with a head-dependent base. Capture face slot 0 using a third head (`rr_` / `0x1C` or `jt_` / `0x02`) to fit `base(head)` and test for additional payload. |
 | Per-set color palette completion (values 2, 3, 4, 8, 10+) | Additional controlled color tests against known piece colors |
 | Late-brick high rotation special case (`0xE4`/`0xE5`) | Dedicated save/re-save trace of the LRTEST anomaly and neighboring bytes |

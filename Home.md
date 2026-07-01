@@ -100,7 +100,7 @@ Formats with independent encodings (SRF string tables, BMP image data) are also 
 
 | Ext | Name | R/W | Description |
 |---|---|---|---|
-| [LRS](LRS-Format) | Save / Leaderboard | R/W | Fixed-struct binary — decoded header/leaderboards plus N × 640-byte car records; [ConfigBytes minifig mapping](ConfigBytes-Mapping) resolved |
+| [LRS](LRS-Format) | Save / Leaderboard | R/W | Fixed-struct save data wrapped in 127+1 checksum blocks; decoded header/leaderboards plus N × 557-byte car records; [ConfigBytes minifig mapping](ConfigBytes-Mapping) resolved |
 | [SRF](SRF-Format) | String Resources | R/W | UCS-2 string table with offset array — does NOT use token encoding |
 | [BMP](BMP-Format) | Bitmap | R/W | Custom RLE-compressed image — reads 4-bit palette, 8-bit palette, or direct RGB; writes direct RGB blocks |
 | [JAM](JAM-Format) | Archive Container | R/W | `LJAM` recursive directory and raw-payload container; extract, rebuild, and targeted replacement support |
