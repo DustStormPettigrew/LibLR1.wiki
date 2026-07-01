@@ -23,7 +23,7 @@ AI opponent driver definitions. Each driver entry is keyed by a name string and 
 | Stat5 | `0x30` | `Stat5` | int | AI stat integer |
 | Stat6 | `0x31` | `Stat6` | int | AI stat integer |
 | DriverId | `0x33` | `DriverId` | int | Identity index used by other formats to reference this driver |
-| Unknown34 | `0x34` | `Unknown34` | int | Integer property; does not cleanly map to circuit number; semantics unresolved |
+| Unknown34 | `0x34` | `Unknown34` | int | AI speed/class input; drives racer class/effect index path, not proven to be a physics speed multiplier |
 | HatIndex | `0x35` | `HatIndex` | int | Index into PCB block `0x29` (hat body part) |
 | HeadIndex | `0x36` | `HeadIndex` | int | Index into PCB block `0x2A` (head body part) |
 | BodyIndex | `0x37` | `BodyIndex` | int | Index into PCB block `0x2B` (torso body part) |
@@ -34,7 +34,25 @@ Property `0x32` is absent from all known driver entries.
 
 ## Stat Fields
 
-`Stat1–Stat6` are AI tuning parameters. Exact semantics (speed, aggression, difficulty multiplier, rubber-banding, etc.) require runtime mutation testing to resolve. The TODO note in `DDB.cs` is intentional.
+`Stat1–Stat6` are AI action tuning parameters. Runtime tracing shows the game parser narrows them to bytes, applies a shared difficulty-scale normalization, and writes them to racer bytes `+0xD10` through `+0xD15`.
+
+| DDB field | Runtime byte | Observed consumer | Conservative semantic name |
+|---|---:|---|---|
+| `Stat1` | `+0xD10` | AI action state 1 threshold | `AiActionGroup1Chance` |
+| `Stat2` | `+0xD11` | AI action state 4 threshold, higher-special powerup path | `AiSpecialPowerupChance` |
+| `Stat3` | `+0xD12` | AI action state 3 threshold; turbo effect path | `AiTurboChance` |
+| `Stat4` | `+0xD13` | AI action state 2 threshold; shield effect path | `AiShieldChance` |
+| `Stat5` | `+0xD14` | Initialized; no read site found in executable scan | `AiReservedStat5` |
+| `Stat6` | `+0xD15` | Initialized; no read site found in executable scan | `AiReservedStat6` |
+
+The normalization is:
+
+```text
+normalized = min(1.0, 0.20 + (stat * g_ai_stat_scale * 0.01))
+runtimeByte = ftol(255.0 * normalized) & 0xFF
+```
+
+Do not label these fields as engine power, steering, grip, or other vehicle physics values without new runtime evidence.
 
 ## Body-Part Indices
 
@@ -42,7 +60,13 @@ Property `0x32` is absent from all known driver entries.
 
 ## Unknown34
 
-Property `0x34` is present on every driver entry but the value does not cleanly match circuit number (1–6). Semantics are unresolved.
+Property `0x34` is present on every driver entry. Runtime tracing shows it feeds:
+
+```text
+racer[+0xD34] = 0x44C + (12 * Unknown34)
+```
+
+That value is converted into racer byte `+0xD17`, which is passed to the racer class/effect dispatcher. This supports a tentative `AiSpeedClass` or racer-class interpretation, but it is not direct evidence of a physics speed multiplier. The installed DDB contains values `1..6`; value `6` falls through the observed mapping table and needs runtime testing before tools rely on the apparent behavior.
 
 ## Read/Write Support
 

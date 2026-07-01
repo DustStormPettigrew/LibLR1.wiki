@@ -43,6 +43,8 @@ All integers are unsigned 32-bit little-endian values.
 
 Follow each `DirectoryRecord` offset recursively to enumerate the tree. File payloads are raw byte ranges; the archive container adds no per-entry compression or transformation.
 
+The game expands `DirectoryRecord` into a 36-byte runtime folder entry with a `sub_loaded` flag, copied `node_offset`, and lazily populated child file/folder tables. This is runtime cache state only; on disk the folder record remains the 16-byte structure above.
+
 ## Name and Path Rules
 
 - A file or directory component is at most 12 ASCII bytes. A full 12-byte name has no required trailing null.
@@ -67,6 +69,8 @@ This single fallback explains three observed behaviours:
 - During development, partial extraction is sufficient for testing — only the files being modified need to exist on disk.
 
 The archive name itself (`lego.jam`) is registered through the renderer's `set_app_identity` (vtable `+0x0C`) in `lr_engine_init` at `0x004118e0`. The JAM is opened by `lr_jam_open_archive` (`0x00489740`).
+
+Runtime lookup is not recursive from an arbitrary node. The game linearly scans the current directory table for a file or folder name, then callers navigate one path component at a time. The archive format is recursive, but lookup semantics are current-node based.
 
 ## LibLR1 API
 

@@ -48,7 +48,7 @@ Formats with independent encodings (SRF string tables, BMP image data) are also 
 | [HZB](HZB-Format) | Hazards | R | Track hazards — rotating objects, destructibles, surface effects, water zones, animated obstacles |
 | [EVB](EVB-Format) | Event Script | R | Track events — transform records, animations, triggers, checkpoints, AI path modes, effects, actions, sound actions |
 | [SKB](SKB-Format) | Skybox Gradient | R | Named gradient sets — 3 RGB colors per gradient, preferred set selection |
-| EMB | Particle Emitters | R | Named particle emitter configurations. Dedicated wiki page pending. |
+| [EMB](EMB-Format) | Particle Emitters | R/W | Named visual particle emitter configurations |
 | SPB | Start Positions | R | Racer starting positions — indexed positions for all racers. Dedicated wiki page pending. |
 
 ### AI & Pathing

@@ -18,9 +18,9 @@ This document is intended as the review/test handoff before renaming fields in `
 
 ## High-Level Summary
 
-- `RAB`, `BDB`, `FDB` renames are complete. `TDB` and `CPB` partially renamed; `DDB` partially renamed (strings + DriverId + body-part indices done; Stat1–6 and Unknown34 remain).
+- `RAB`, `BDB`, `FDB` renames are complete. `TDB` and `CPB` partially renamed. `DDB` has runtime-backed semantics for Stat1–4 and a conservative class/effect interpretation for `Unknown34`; Stat5–6 remain reserved/no-consumer fields.
 - `TRB` and `TIB` are structurally identified as trigger/timer data, but their inner fields still need behavioral mapping.
-- `EMB`, `EVB`, `MDB`, and `MIB` still need focused empirical testing before semantic renames.
+- `EMB` is confirmed as a visual particle-emitter format and now has a dedicated wiki page. `EVB`, `MDB`, and remaining `MIB` flags still need focused empirical testing before deeper semantic renames.
 - `SKB` and billboard-related `WDB` fields are close to rename-ready.
 
 ## Fields With Strong Rename Candidates
@@ -140,39 +140,13 @@ Still unresolved:
 
 ### EMB
 
-This one needs the most caution.
+**Particle-emitter format confirmed.** Runtime tracing shows a 0x44-byte visual emitter record with texture lookup, color, scale, speed, lifetime, loop, range, direction, and spawn positions. The "emitter" terminology is visual particle-system terminology, not spatial audio.
 
-There is a semantic mismatch between:
+Remaining caution:
 
-- current `LibLR1` naming
-- Binary Editor labels
-- older `_ref_LR1` parser naming
-
-Binary Editor currently implies:
-
-- size
-- direction
-- positions
-- scale min/max
-- variant
-- lifetime
-- loop
-- speed min/max
-- range
-- texture
-- color
-
-The older parser leans more toward:
-
-- gravity
-- start width/height
-- end width/height
-- duration
-- material
-
-Conclusion:
-
-- do not rename `EMB` unknowns yet without direct visual tests
+- `ParticleType` is still a small runtime enum without named values.
+- `Variant` is a raw file index that the engine resolves to a texture-variant pointer.
+- Visual testing is still useful for naming enum values, but the broad format semantics are no longer unknown.
 
 ### EVB
 
@@ -222,11 +196,12 @@ String properties named: `ModelRef1` (0x28), `SkeletonModel` (0x29), `ModelRef2`
 Integer properties partially named:
 - `DriverId` (0x33) — identity index referenced by other formats
 - `HatIndex` (0x35), `HeadIndex` (0x36), `BodyIndex` (0x37), `LegsIndex` (0x38) — PCB block indices for driver body parts
-- `Stat1–Stat6` (0x2C–0x31) — AI tuning parameters; specific semantics still require runtime mutation testing
-- `Unknown34` (0x34) — does not cleanly map to circuit number; semantics unresolved
+- `Stat1–Stat4` (0x2C–0x2F) — runtime-backed AI action thresholds: action group 1, special powerup, turbo, shield
+- `Stat5–Stat6` (0x30–0x31) — initialized into racer bytes but no read sites found; reserve/no-consumer fields
+- `Unknown34` (0x34) — feeds racer class/effect index path; tentative `AiSpeedClass`, not proven to be a physics speed multiplier
 - `BossCircuit`, `BossTrack` (0x3A pair) — boss encounter circuit and track numbers
 
-Needs runtime comparison to resolve Stat1–6 and Unknown34.
+Needs runtime testing only for Stat5/Stat6 consumers, `Unknown34 == 6` fall-through behavior, and whether the class/effect path has any hidden physics coupling.
 
 ## Partial Candidates By Format
 
