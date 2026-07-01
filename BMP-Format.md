@@ -37,6 +37,8 @@ After the palette, pixel data is stored in compressed blocks:
 
 The RLE algorithm was reverse-engineered by **Sluicer**.
 
+For 4-bit images, each scanline is padded to a whole byte. The decoded payload length is `((width + 1) / 2) * height`, not `(width * height + 1) / 2` across the full image as one continuous nibble stream.
+
 ## Read/Write Support
 
 Read and write.
@@ -47,6 +49,8 @@ Current write support emits:
 - raw blocks where `blockLengthCompressed == blockLengthDecompressed`
 
 Palettized output and LR1 RLE encoding are not implemented yet.
+
+The installed corpus contains both LR custom `.BMP` files and a few standard Windows BMP files. LibLR1's `BMP` class covers the LR custom format.
 
 ---
 

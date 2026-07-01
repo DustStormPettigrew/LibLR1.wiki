@@ -19,7 +19,7 @@ Strings are stored as **UCS-2** (2 bytes per character, null-terminated with `0x
 
 ## Read/Write Support
 
-Full round-trip. Note: does NOT go through `BinaryFileHelper.Decompress()` — reads directly from file.
+Full byte-identical round-trip for the installed corpus. Note: does NOT go through `BinaryFileHelper.Decompress()` — reads directly from file.
 
 ---
 

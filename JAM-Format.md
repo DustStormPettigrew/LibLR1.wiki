@@ -111,6 +111,8 @@ LR1Tools.JamTool replace <archive.jam> <entry-path> <source-file> <output.jam> [
 - Extract → build → extract preserved every payload byte: 5,471 SHA-256 comparisons matched.
 - A replacement payload written with `replace` was recovered unchanged from the output archive.
 
+The LibLR1 raw/media tester also rewrites and reloads the installed `.JAM` fixtures, verifying directory lists, file lists, and every payload byte. The rewritten archive layout is deterministic but not expected to be byte-identical to the original archive.
+
 Credit to [JrMasterModelBuilder](https://github.com/JrMasterModelBuilder) for creating the community [JAM Extractor](https://github.com/JrMasterModelBuilder/JAM-Extractor), which established practical LEGO Racers JAM extraction. Its GPL-3 source was used only as a compatibility reference; LibLR1 contains a separate implementation.
 
 ---
