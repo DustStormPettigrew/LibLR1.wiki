@@ -27,9 +27,13 @@ Time-trial ghost path data. Similar to RRB but with initial state and slightly d
 
 7 values per node: 3×Fract16 + 4×Fract8.
 
+## Encoding Note
+
+Installed `.GHB` files store `Initial Rotation` as an inline compressed array of 4 floats and store the node payload as a compact token struct array: struct `0x17` with 3 `Fract16` values followed by 4 `Fract8` values. LibLR1 writes this shipped layout so unmodified files round-trip byte-identically instead of expanding the decompressed token stream.
+
 ## Read/Write Support
 
-Read only.
+Read/write. Verified by the LibLR1 `--track-formats` tester across all 12 installed `.GHB` files: 5375 ghost-path nodes round-trip byte-identically.
 
 ---
 

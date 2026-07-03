@@ -4,7 +4,7 @@ EVB is the track event script format referenced by `RAB.EventScriptFile`. Files 
 
 ## Installed Coverage
 
-The installed corpus has 14 `EVENT.EVB` files. Focused LibLR1 validation loads all 14 and covers 352 records across the modeled shipped sections.
+The installed corpus has 14 `EVENT.EVB` files. Focused LibLR1 validation loads and byte-identically no-change round-trips all 14 and covers 352 records across the modeled shipped sections.
 
 ## Top-Level Sections
 
@@ -37,3 +37,7 @@ Each modeled section is a counted dictionary:
 5. `}`
 
 LibLR1 preserves record ids as dictionary keys and stores the record body in the matching section class.
+
+## Read/Write Support
+
+Installed-corpus no-change round-trip is byte-identical for all 14 shipped `.EVB` files. LibLR1 preserves original bytes for unchanged path-loaded files and falls back to the semantic writer when event records are modified.

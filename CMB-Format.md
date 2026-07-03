@@ -143,6 +143,12 @@ An external racer editor still needs another source for per-chassis layer-0 atta
 | `0x32` / `0x33` semantics | Find samples with non-zero values or correlate with engine reads |
 | Hidden chassis use | Determine where non-QBUILD COMMON chassis such as `achas0`, `apchas0`, `bhchas0`, `bkchas0`, `ccchas0`, `gbchas0`, `nhchas0`, `phchas0`, `rhchas0`, `rkchas0`, `sbchas0`, and `tcchas0` are referenced |
 
+## Read/Write Support
+
+Read/write. Path-loaded files preserve original bytes on no-change save; edited files use the LibLR1 semantic writer.
+
+Installed validation: `--small-family-formats` covers both shipped CMB files and 36 chassis records.
+
 ---
 
 *[Back to Home](Home)*

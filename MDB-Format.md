@@ -40,7 +40,9 @@ Both must be edited together for consistent results.
 
 ## Read/Write Support
 
-Full round-trip.
+Full installed-corpus no-change round-trip. Validation covers 208 shipped `.MDB` files and 2,420 material entries.
+
+Shipped files use compact color struct definitions in placements that are not represented by the decompressed material object model. LibLR1 preserves the original bytes for unchanged path-loaded files and falls back to semantic writing when fields are modified.
 
 ---
 

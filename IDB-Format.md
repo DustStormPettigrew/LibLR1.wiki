@@ -17,7 +17,7 @@ Named image metadata used by menu and HUD resources. The bitmap payloads live in
 
 ## Read/Write Support
 
-Full round-trip for the installed corpus.
+Installed-corpus no-change round-trip is byte-identical for all 23 shipped `.IDB` files. LibLR1 preserves original bytes for unchanged path-loaded files and falls back to the semantic writer when image fields are modified.
 
 ---
 

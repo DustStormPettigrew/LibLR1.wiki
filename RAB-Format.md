@@ -102,7 +102,7 @@ The `.tgf` extension used by `TrackGameplayRef` follows the same convention (`.t
 
 ## Read/Write Support
 
-Read only.
+Installed-corpus no-change round-trip is byte-identical for all 14 shipped `.RAB` files. LibLR1 now writes the track manifest and preserves original bytes for unchanged path-loaded files. Vestigial dev-pipeline references remain intentionally named conservatively.
 
 ---
 

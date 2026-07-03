@@ -4,7 +4,7 @@ HZB is the track hazard format referenced by `RAB.HazardFile`. Files use the nor
 
 ## Installed Coverage
 
-The installed corpus has 14 `HAZARDS.HZB` files. Focused LibLR1 validation loads all 14, covering 27 entries across the shipped token set:
+The installed corpus has 14 `HAZARDS.HZB` files. Focused LibLR1 validation loads and byte-identically no-change round-trips all 14, covering 27 entries across the shipped token set:
 
 `0x28`, `0x29`, `0x2A`, `0x2B`, `0x2C`, `0x2D`, `0x2E`, `0x2F`, `0x30`, `0x32`, `0x33`, `0x34`, `0x36`, `0x3D`, `0x3E`, `0x3F`, `0x40`, `0x43`, `0x48`, `0x49`.
 
@@ -44,3 +44,7 @@ The installed corpus has 14 `HAZARDS.HZB` files. Focused LibLR1 validation loads
 `lr_load_hzb` is an object factory. It reads token `0x27`, then allocates a runtime object per hazard token and calls that object's virtual load slot. Some runtime names are resource-string backed, such as pillar objects (`piltop`/`pilcol`), sphinx blowup (`sphinx`/`blowup`), ghost trail (`ghostly`/`gtrail`), `mmlavbl`, `mmcode1`-`mmcode3`, `dp_def`, and cannon (`cannonb`).
 
 Water zones are confirmed by Ghidra as token `0x3D`: `hzb_load_water_zone` reads vertex/index arrays under tokens `0x37` and `0x38` and accepts the token `0x33` path/cannon sub-struct.
+
+## Read/Write Support
+
+Installed-corpus no-change round-trip is byte-identical for all 14 shipped `.HZB` files. LibLR1 preserves original bytes for unchanged path-loaded files and falls back to the semantic writer when hazard entries are modified.

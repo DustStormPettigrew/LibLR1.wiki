@@ -24,9 +24,13 @@ The color is stored as the property byte itself — no data follows it.
 |---|---|---|
 | Position | `0x28` | LRVector3 |
 
+## Encoding Note
+
+Installed `.PWB` files use a compact token struct definition for the shared position payload. The definition is emitted once before the first colored or white brick record, then both brick blocks use compact raw-vector records. LibLR1 writes this compact layout so unmodified files round-trip byte-identically instead of expanding the decompressed token stream.
+
 ## Read/Write Support
 
-Full round-trip.
+Read/write. Verified by the LibLR1 `--track-formats` tester across all 26 installed `.PWB` files: 419 colored-brick records and 260 white-brick records round-trip byte-identically.
 
 ---
 

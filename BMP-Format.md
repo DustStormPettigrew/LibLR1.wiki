@@ -43,12 +43,14 @@ For 4-bit images, each scanline is padded to a whole byte. The decoded payload l
 
 Read and write.
 
-Current write support emits:
+Unchanged path-loaded LR custom BMP files preserve their original bytes on save, including palette/RLE shape.
+
+Constructed or edited BMP output emits:
 
 - direct RGB (`0x98`)
 - raw blocks where `blockLengthCompressed == blockLengthDecompressed`
 
-Palettized output and LR1 RLE encoding are not implemented yet.
+Palettized output and LR1 RLE encoding for newly constructed/edited files are not implemented yet.
 
 The installed corpus contains both LR custom `.BMP` files and a few standard Windows BMP files. LibLR1's `BMP` class covers the LR custom format.
 

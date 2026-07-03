@@ -1,6 +1,6 @@
 # TIB — Timer Binary
 
-Timer data (confirmed name: Timer Binary per ben221199/LR1). Contains an array of structs with integer properties. Has a notable `0x2B bodge` in the parser suggesting a format quirk.
+Timer data (confirmed name: Timer Binary per ben221199/LR1). Contains an array of structs with integer properties.
 
 ## Top-Level Block
 
@@ -17,11 +17,26 @@ Timer data (confirmed name: Timer Binary per ben221199/LR1). Contains an array o
 | Int2A | `0x2A` | int |
 | Int2D | `0x2D` | int |
 
-> **Note:** The parser contains a workaround where if the next token after property `0x28`/`0x29`/`0x2A`/`0x2D` is not `Int32`, it skips a byte ("0x2B bodge"). This suggests property `0x2B` appears inline without data but is not formally handled.
+`0x28` and `0x29` may be bare properties with no value, or may carry an explicit value introduced by inline sub-marker `0x2B`. `0x2B` is not a top-level property ID in TIB.
+
+Installed corpus validation (`--timer-formats`, 2026-07-02): 14 `TIMER.TIB` files, 9 records, `explicit28=1`, `explicit29=3`.
+
+## Runtime Mapping
+
+Live Ghidra trace of `lr_load_tib_texture_index` / `tib_init_entry` maps fields as:
+
+| Property | Runtime offset | Notes |
+|---|---|---|
+| Int28 | `+0x10` | Stored directly. |
+| Int29 | `+0x14` | Stored directly unless explicit marker `0x2B` sets flag bit `0x4`; then randomized through the engine PRNG table. |
+| Int2D | `+0x18` | If zero, `FUN_00446880` creates/registers a runtime object using the `Int29` value after any randomization. |
+| Int2A | `+0x20` | Stored directly. |
+
+These names remain conservative until behavior testing proves the in-game effect of each runtime field.
 
 ## Read/Write Support
 
-Read only.
+Read/write. LibLR1 preserves original property order and round-trips all installed `TIMER.TIB` files byte-identically.
 
 ---
 

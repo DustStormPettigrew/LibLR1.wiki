@@ -34,7 +34,7 @@ The small signed range and per-font nature confirm this is a layout tweak rather
 
 ## Read/Write Support
 
-Full round-trip, including nested character-list items.
+Installed-corpus no-change round-trip is byte-identical for all 22 shipped `.FDB` files. LibLR1 preserves original bytes for unchanged path-loaded files and falls back to the semantic writer when font fields are modified. The semantic writer supports nested character-list items.
 
 ---
 

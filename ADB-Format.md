@@ -42,7 +42,9 @@ Animation keyframe data. Uses a data pool + pointer table + named animation meta
 
 ## Read/Write Support
 
-Full round-trip.
+Installed files load and write. Unchanged path-loaded files preserve their original bytes, including shipped compact array token runs. Edited files fall back to the semantic writer, which may normalize animation arrays into decompressed token runs.
+
+Installed validation: `--animation-formats` covers 421 `.ADB` files, 9,842 position offsets, 15,561 transforms, 16,903 time offsets, 3,891 pointers, and 631 named animations.
 
 ---
 

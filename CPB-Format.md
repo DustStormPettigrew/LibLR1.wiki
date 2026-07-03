@@ -42,9 +42,13 @@ Stored as 4 ints in the file; engine truncates each to byte at runtime (Ghidra-c
 - The runtime `LR_CheckpointTrigger[+0x20]` type field (0=exit, 1=start/finish, 2=intermediate) is **not** derived from CPB. Its source is a separate construction step not yet identified.
 - `UnusedNextLink` distribution confirmed: 713 / 713 records carry the property and 713 / 713 hold the value `255`. By contrast `NextAlternate1` carries a non-sentinel value in 16 / 713 records and `NextAlternate2` in 1 / 713 — both functional but rarely exercised; `UnusedNextLink` is never exercised in shipped data.
 
+## Encoding Note
+
+Installed `.CPB` files store each checkpoint record in the order `Direction`, `Location`, then `NextLinks`. `Direction` is encoded as an inline compressed array of 4 floats (`Normal.X/Y/Z`, `PlaneOffset`), `Location` is encoded as a normal `LRVector3`, and `NextLinks` is encoded as an inline compressed array of 4 ints. LibLR1 writes this shipped layout so unmodified files round-trip byte-identically instead of expanding the decompressed token stream.
+
 ## Read/Write Support
 
-Read only.
+Read/write. Verified by the LibLR1 `--track-formats` tester across all 13 installed `.CPB` files: 713 checkpoint records round-trip byte-identically.
 
 ---
 

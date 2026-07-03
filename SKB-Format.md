@@ -25,7 +25,9 @@ The gradient set array uses a custom nested parsing pattern (not the standard `R
 
 ## Read/Write Support
 
-Read + partial write (SKB_Gradient has Write; SKB top-level does not).
+Read/write. Path-loaded files preserve original bytes on no-change save; edited files use the LibLR1 semantic writer.
+
+Installed validation: `--small-family-formats` covers all 14 shipped SKB files, 16 gradient sets, and 16 gradients.
 
 ---
 

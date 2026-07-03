@@ -58,7 +58,7 @@ The meta entries define how the flat vertex/polygon arrays are partitioned into 
 
 ## Read/Write Support
 
-Full round-trip read/write is implemented.
+Installed-corpus no-change round-trip is byte-identical for all 812 shipped `.GDB` files. LibLR1 preserves original bytes for unchanged path-loaded files and falls back to the semantic writer when model fields are modified.
 
 ---
 

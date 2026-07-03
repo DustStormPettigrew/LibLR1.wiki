@@ -102,7 +102,7 @@ Observations:
 
 ## Read/Write Support
 
-Read only.
+Installed-corpus no-change round-trip is byte-identical for all 28 shipped `.TRB` files covering 275 trigger records. LibLR1 now writes trigger records and preserves original bytes for unchanged path-loaded files. Trigger class semantics remain conservative where runtime behavior is not fully traced.
 
 ---
 

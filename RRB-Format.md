@@ -31,7 +31,7 @@ Uses fixed-point types for compact storage:
 | Fract2 | Fract8Bit | Unknown |
 | UnknownTiming | byte | Timing/speed? |
 
-Each node is 10 values: 2×Fract16 + 7×Fract8 + 1×byte = very compact per-frame path data.
+Each node is 10 values: 2×Fract16 + 7×Fract8 + 1×byte = very compact per-frame path data. Shipped files store the node table as a compact struct array with struct id `0x17`.
 
 ## File Naming Convention
 
@@ -50,7 +50,7 @@ R{0-5}_{F,M,S}_{0-N}.RRB
 
 ### Confirmed Slot/Tier Assignments
 
-Derived from the full inventory of 215 RRB files across all 14 race folders:
+Derived from an earlier full inventory of RRB files across all 14 race folders:
 
 | Slot | Tier | Exceptions |
 |---|---|---|
@@ -69,7 +69,7 @@ At race init, one variant is selected randomly per occupied slot. Normal races u
 
 ## Read/Write Support
 
-Full round-trip.
+Read/write support is byte-identical for all 208 installed `.RRB` fixtures, covering 205139 path nodes. The writer preserves shipped property order, compressed quaternion payloads, and compact node struct arrays.
 
 ---
 

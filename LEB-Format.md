@@ -92,6 +92,10 @@ Examples:
 
 The spelling `biege` is stored in the file.
 
+## Read/Write Support
+
+Generic `LEB` files load and write. Unchanged path-loaded files preserve original bytes; edited files fall back to the semantic writer. Installed validation covers all 16 shipped `.LEB` files in `MENUDATA\PIECEDB` byte-identically for unchanged path-loaded files.
+
 ## Open Questions
 
 | Issue | What would close it |

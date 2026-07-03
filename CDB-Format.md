@@ -27,7 +27,9 @@ Uses `ReadCollidableDictionaryBlock` — keys may collide (same name used multip
 
 ## Read/Write Support
 
-Read only. Marked as "incomplete" in source.
+Read/write. Path-loaded files preserve original bytes on no-change save; edited files use the LibLR1 semantic writer.
+
+Installed validation: `--small-family-formats` covers 17 CDB files and 29 cutscene records.
 
 ---
 

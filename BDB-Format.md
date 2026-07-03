@@ -51,7 +51,7 @@ Each node in the tree array is prefixed by a type byte:
 
 ## Read/Write Support
 
-Read + partial write (`BDB_BoundingBox` has Write; tree and visible regions are read-only).
+Installed-corpus no-change round-trip is byte-identical for all 14 shipped `.BDB` files. LibLR1 now writes tree nodes, bounding boxes, and visible regions, and preserves original bytes for unchanged path-loaded files.
 
 ---
 

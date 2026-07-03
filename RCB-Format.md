@@ -22,7 +22,7 @@ Defines individual race/track configurations within circuits.
 
 ## Read/Write Support
 
-Full round-trip.
+Read/write support is byte-identical for the installed `LEGORACE.RCB` fixture, covering 27 track records. The writer preserves shipped property order and absent optional fields on utility records.
 
 ---
 

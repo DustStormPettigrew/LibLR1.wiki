@@ -26,7 +26,7 @@ Material frame-based animation sequences.
 
 ## Read/Write Support
 
-Full round-trip.
+Read/write. Verified by the LibLR1 `--track-formats` tester across all 42 installed `.MAB` files.
 
 ---
 

@@ -18,7 +18,7 @@ Loading screen composition.
 
 ## Read/Write Support
 
-Full round-trip.
+Read/write support is byte-identical for all 14 installed `.LSB` fixtures. The writer preserves shipped property order and compact icon float arrays.
 
 ---
 

@@ -66,7 +66,9 @@ References GDB+ADB+SDB (or ADB+SDB without GDB). Additional property `0x35` (int
 
 ## Read/Write Support
 
-Read only. No `Save()` method implemented.
+Read/write. Path-loaded files preserve original bytes on no-change save; edited files use the LibLR1 semantic writer.
+
+Installed validation: `--scene-geometry-formats` covers all 133 shipped WDB files, including 527 static models, 394 animated models, 139 billboards, and 46 cameras.
 
 ---
 

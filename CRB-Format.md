@@ -19,7 +19,7 @@ Defines the circuit/cup structure.
 
 ## Read/Write Support
 
-Full round-trip.
+Read/write support is byte-identical for the installed `LEGORACE.CRB` fixture. The writer preserves shipped circuit property order and compact player string arrays.
 
 ---
 

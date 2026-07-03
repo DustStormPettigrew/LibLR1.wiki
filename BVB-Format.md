@@ -32,7 +32,7 @@ Physics collision geometry — simpler than GDB (positions only, no UVs or color
 
 ## Read/Write Support
 
-Read only (BVB_Polygon has Write; BVB_PolygonRange does not).
+Installed-corpus no-change round-trip is byte-identical for all 45 shipped `.BVB` files. LibLR1 now writes materials, polygons, vertices, and polygon ranges, and preserves original bytes for unchanged path-loaded files.
 
 ---
 

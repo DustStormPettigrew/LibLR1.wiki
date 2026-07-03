@@ -34,7 +34,9 @@ Uses fixed-point types for very compact storage:
 
 ## Read/Write Support
 
-Read only.
+Read/write. Path-loaded files preserve original bytes on no-change save; edited files use the LibLR1 semantic writer.
+
+Installed validation: `--small-family-formats` covers both shipped GCB files, 7659 vertices, and 109 model sets.
 
 ---
 

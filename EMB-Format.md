@@ -39,7 +39,9 @@ The native emitter record is 0x44 bytes. The outer EMB block allocates one emitt
 
 ## Read/Write Support
 
-Full read/write support.
+Full installed-corpus no-change round-trip. Validation covers 17 shipped `.EMB` files and 50 emitter entries.
+
+LibLR1 preserves the original bytes for unchanged path-loaded files and falls back to semantic writing when emitter fields are modified.
 
 ---
 

@@ -36,7 +36,7 @@ Menu style definitions used alongside MIB layout files. MSB records bind named s
 
 ## Read/Write Support
 
-Full round-trip for the installed corpus, with parser support for the native `0x36` section shape.
+Installed-corpus no-change round-trip is byte-identical for all 9 shipped `.MSB` files. LibLR1 preserves original bytes for unchanged path-loaded files and falls back to the semantic writer when style fields are modified. Parser support includes the native `0x36` section shape.
 
 ---
 

@@ -112,13 +112,13 @@ Decoded shape (Ghidra, 2026-06-25):
 
 Runtime record size: 0x24 bytes (same as CPB). 3-bit presence bitmask (`uVar7`) stored at runtime `+0x1C` with bit 0 masked off (`& 0xfffffffe`).
 
-**LibLR1's current `TIB.cs` is incorrect.** It reads `0x2B` as a standalone int-with-header property. Against any real file that carries `0x28 [0x2B] <int>` or `0x29 [0x2B] <int>`, the current parser will misalign because the byte `0x2B` after `0x28` is not a type token. It has not crashed in practice only because no shipped TIB has been observed to exercise the explicit-`0x28` / explicit-`0x29` paths — most files are tiny (10-byte empty blocks).
+**LibLR1 parser/write-back status resolved 2026-07-02.** `TIB.cs` now treats `0x2B` as an inline explicit-value sub-marker under `0x28` / `0x29`, not as a standalone int property. Installed validation (`--timer-formats`) covers all 14 shipped `TIMER.TIB` files: 9 records, `explicit28=1`, `explicit29=3`, byte-identical write-back.
 
 Open items:
 
-- Build `LR1Tools/TIBPropertyDump/` (empirical raw-byte dump) and run against all 14 shipped files to record the actual byte-level shape per record.
-- Decompile `lr_reader_read_integral` (`0x00479220`) to resolve whether it consumes the `0x2B` sub-marker itself or expects it pre-consumed; the answer dictates the exact form of `TIB.cs`'s read loop.
-- Patch `TIB.cs` and `tib.py` based on dump output and the resolved `lr_reader_read_integral` semantics.
+- Behavior-test `Int28`, `Int29`, `Int2A`, and `Int2D` before applying final semantic field renames. Current runtime trace proves storage offsets and randomization/control flow, but not final in-game behavior names.
+- Decompile `lr_reader_read_integral` (`0x00479220`) only if the shared helper's exact behavior is needed for naming or cross-format comparison; it no longer blocks LibLR1's TIB parser shape.
+- Mirror the corrected `0x2B` sub-marker handling into `tib.py` if the Python reference layer is updated.
 
 ### RRB
 

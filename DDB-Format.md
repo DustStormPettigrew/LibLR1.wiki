@@ -70,7 +70,7 @@ That value is converted into racer byte `+0xD17`, which is passed to the racer c
 
 ## Read/Write Support
 
-Full round-trip.
+Read/write support is byte-identical for the 2 installed `.DDB` fixtures, covering 48 driver records.
 
 ---
 

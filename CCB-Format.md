@@ -51,7 +51,7 @@ This identifies the hidden chassis as NPC/champion car bindings, but it does not
 
 ## Read/Write Support
 
-Full round-trip.
+Full read/write support. Generic `CCB` installed validation round-trips both shipped `CHAMPS.CCB` copies byte-identically for unchanged path-loaded files: `CCB=2 cars=40`.
 
 ---
 
