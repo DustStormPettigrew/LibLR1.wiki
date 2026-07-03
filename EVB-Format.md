@@ -4,7 +4,7 @@ EVB is the track event script format referenced by `RAB.EventScriptFile`. Files 
 
 ## Installed Coverage
 
-The installed corpus has 14 `EVENT.EVB` files. Focused LibLR1 validation loads and byte-identically no-change round-trips all 14 and covers 352 records across the modeled shipped sections.
+The installed corpus has 14 `EVENT.EVB` files. Focused LibLR1 validation loads and byte-identically no-change round-trips all 14 and covers 352 records across the modeled shipped sections. Token `0x41` secondary-resource lookup coverage is 1 animation record and 7 sound-action records.
 
 ## Top-Level Sections
 
@@ -21,6 +21,15 @@ The installed corpus has 14 `EVENT.EVB` files. Focused LibLR1 validation loads a
 | `0x53` | `SoundActions` | `evb_read_sound_actions` | Model refs and secondary-resource flag |
 
 Ghidra also shows native readers for top-level tokens `0x29`, `0x39`, `0x55`, and `0x59`. These are kept as native-mapped semantics for now because the installed corpus covered by LibLR1 does not require them.
+
+## Resource Lookup Flags
+
+Token `0x41` is exposed through non-breaking `UsesSecondaryResourceLookup` aliases on `EVB_Animation` and `EVB_SoundAction`, while the raw `HasUnknown41` fields remain available. Runtime evidence from `evb_read_animations` and `evb_read_sound_actions` shows this token selecting the secondary resource/model lookup path for token `0x33` references.
+
+Installed coverage:
+
+- `EVB_Animation`: 1 of 8 animation records uses `0x41` (`GAMEDATA\RACEC0R3\EVENT.EVB`, id 19, model `lftdor1`).
+- `EVB_SoundAction`: 7 of 7 sound-action records use `0x41` (`mmlaser1`-`mmlaser6` in `RACEC0R3`, and `beamdumy` in `RACEC2R3`).
 
 ## Record Wrapper
 

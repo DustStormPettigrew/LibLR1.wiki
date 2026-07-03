@@ -11,7 +11,7 @@ Menu style definitions used alongside MIB layout files. MSB records bind named s
 | TextStyles | `0x33` | `Dict<string, MSB_TextStyle>` |
 | ImageBoxes | `0x34` | `Dict<string, MSB_ImageBox>` |
 | Icons | `0x35` | `Dict<string, MSB_Icon>` |
-| IconGroups | `0x36` | `Dict<string, MSB_IconGroup>`; native handler exists, not observed in shipped files |
+| IconGroups | `0x36` | `Dict<string, MSB_IconGroup>`; LibLR1-supported and native/synthetically validated, but unobserved in shipped files |
 | Scenes | `0x37` | `Dict<string, MSB_Scene>` |
 | PieceSets | `0x38` | `Dict<string, MSB_PieceSet>` |
 | PartContainers | `0x39` | `Dict<string, MSB_PartContainer>` |
@@ -32,7 +32,7 @@ Menu style definitions used alongside MIB layout files. MSB records bind named s
 
 - Text styles use font `0x29`, color `0x2A`, optional alignment `0x2E`, and parameter `0x2F`.
 - Buttons use bindings `0x28`, fonts `0x29`, colors `0x2A`, alignment `0x2E`, and layout `0x3A`.
-- The installed corpus covers 9 `.MSB` files. The EXE also dispatches a `0x36` section with three binding groups, optional font refs, a rect, and layout.
+- The installed corpus covers 9 `.MSB` files. The EXE also dispatches a `0x36` section with three binding groups, optional font refs, a rect, and layout. LibLR1 supports this native shape through synthetic validation, but no shipped MSB file uses it.
 
 ## Read/Write Support
 

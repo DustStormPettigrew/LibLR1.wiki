@@ -33,6 +33,18 @@ This document is intended as the review/test handoff before renaming fields in `
 - `Unknown2B` → `VisibleRegions` (`int[]`)
 - Inner node fields fully named: `Parent`, `Child1`, `Child2`, `SelectorX/Y/Z/Value` on parent nodes; `Parent`, `GraphOffset`, `GraphLength`, `CarInRegion`, `VisibleRegionOffset`, `VisibleRegionLength` on leaf nodes.
 
+### BVB
+
+Polygon range fields now have non-breaking aliases while raw fields remain available:
+
+- `FirstPoly` -> `FirstPolygonIndex`
+- `NumPolys` -> `PolygonCount`
+- `i0`-`i4` remain unresolved
+
+Installed-corpus check: 33,959 polygon ranges across 45 BVB files; every aliased polygon span stays within the file's polygon array.
+
+Ghidra reader check: the five preceding fields are stored before the polygon span as two short/sentinel-like values plus three values passed through a vector/packed-value helper. Keep `i0`-`i4` structural until collision behavior proves stronger names.
+
 ### RAB
 
 **Renames completed** in commit `7945ee4` (evidence: `Discovery/03-Track-Loading-Graph.md`, all 14 tracks).
@@ -54,23 +66,27 @@ These require in-game testing or camera-rig correlation before rename.
 
 Strong candidates:
 
-- top-level `UnknownFloat` -> horizon height/value
+- top-level `UnknownFloat` now has non-breaking `HorizonOffset` alias; runtime loader stores token `0x2E` at sky-material state `+0xAC`
 - gradient `UnknownInt` remains unresolved
 
 ### WDB
 
-Billboard fields are close to ready:
+Billboard fields now have non-breaking aliases in `WDB_Billboard` while raw token fields remain available:
 
-- `Unknown38` -> pivot axis / pivot vector
-- `Unknown3A` -> width
-- `Unknown3B` -> height
-- `Unknown3C` -> cull radius
+- `Unknown38` -> `PivotAxis`
+- `Unknown3A` -> `Width`
+- `Unknown3B` -> `Height`
+- `Unknown3C` -> `CullRadius`
 - `Unknown3E_A/B` -> extra int pair, still unresolved
+
+Installed-corpus check: 139 billboards across 10 WDB files; width/height/cull-radius values are non-zero on all installed billboards, cull radius ranges from 300 to 2000, and `PivotAxis` is `0,0,1` on 132 / 139 records with 7 records omitting token `0x38`.
 
 Animated model:
 
-- `Unknown35` already has strong evidence of being an interaction or behavior type id
-- value `3` appears to trigger shot-counter behavior
+- `Unknown35` / `Unknown_35` now has non-breaking `InteractionBehaviorType` aliases on WDB model/camera classes carrying token `0x35`
+- value `3` on animated model `adshtct1` in `RACEC0R2\TEST.WDB` appears to trigger shot-counter behavior
+- other `0x35` values remain unnamed; installed corpus has 1026 WDB object records with only this one non-zero value
+- Follow-up: token `0x35` needs a focused RE/debug pass before promoting value-specific editor behavior beyond the observed value `3` note
 
 Likely but not yet final:
 
@@ -106,26 +122,29 @@ Decoded shape (Ghidra, 2026-06-25):
 | Property | Hex | Type | Notes |
 |---|---|---|---|
 | Int28 | `0x28` | int | May appear with explicit value (preceded by `0x2B` sub-marker) or "bare" (use reader's default — `this_00[0xe]`, usually 0). Bare/explicit recorded in a presence bitmask (bit 1). |
-| Int29 | `0x29` | int | Same explicit/bare protocol as `0x28`, presence bit 2. When explicit, the loaded value is interpreted as a **range upper bound** and randomized at load (`lr_process_renderer_00446590` applies a PRNG-table mod). |
+| Int29 / ScheduleThreshold | `0x29` | int | Same explicit/bare protocol as `0x28`, presence bit 2. The value is passed to the runtime scheduler object as its threshold. When explicit, the loaded value is interpreted as a **range upper bound** and randomized at load (`lr_process_renderer_00446590` applies a PRNG-table mod). |
 | Int2A | `0x2A` | int | Always explicit (direct `read_integral`); no sub-marker. |
-| Int2D | `0x2D` | int | Always explicit. When `0`, the record initializer calls `FUN_00446880(this, randomized_Int29)` — likely a registration / hook install. |
+| Int2D / SchedulerRegistrationGate | `0x2D` | int | Always explicit. When `0`, the record initializer calls `FUN_00446880(this, randomized_Int29)`, which registers a runtime scheduler object. Nonzero behavior still needs testing. |
 
 Runtime record size: 0x24 bytes (same as CPB). 3-bit presence bitmask (`uVar7`) stored at runtime `+0x1C` with bit 0 masked off (`& 0xfffffffe`).
 
-**LibLR1 parser/write-back status resolved 2026-07-02.** `TIB.cs` now treats `0x2B` as an inline explicit-value sub-marker under `0x28` / `0x29`, not as a standalone int property. Installed validation (`--timer-formats`) covers all 14 shipped `TIMER.TIB` files: 9 records, `explicit28=1`, `explicit29=3`, byte-identical write-back.
+**LibLR1 parser/write-back status resolved 2026-07-02.** `TIB.cs` now treats `0x2B` as an inline explicit-value sub-marker under `0x28` / `0x29`, not as a standalone int property. Installed validation (`--timer-formats`) covers all 14 shipped `TIMER.TIB` files: 9 records, `explicit28=1`, `explicit29=3`, byte-identical write-back. `TIB_Unknown27` now exposes non-breaking `ScheduleThreshold` and `SchedulerRegistrationGate` aliases for the runtime-backed `Int29` and `Int2D` behavior, while retaining the raw token fields.
 
 Open items:
 
-- Behavior-test `Int28`, `Int29`, `Int2A`, and `Int2D` before applying final semantic field renames. Current runtime trace proves storage offsets and randomization/control flow, but not final in-game behavior names.
+- Behavior-test `Int28`, `Int2A`, and the nonzero cases for `SchedulerRegistrationGate` before applying final semantic field renames. Current runtime trace proves the `ScheduleThreshold` scheduler path and storage/control flow for the other fields, but not final visual or in-game effect names.
 - Decompile `lr_reader_read_integral` (`0x00479220`) only if the shared helper's exact behavior is needed for naming or cross-format comparison; it no longer blocks LibLR1's TIB parser shape.
 - Mirror the corrected `0x2B` sub-marker handling into `tib.py` if the Python reference layer is updated.
 
 ### RRB
 
+Resolved aliases:
+
+- `Unknown28` -> `InitialRotation`
+- `Unknown29` -> `InitialPosition`
+
 Very likely:
 
-- `Unknown28` -> initial rotation
-- `Unknown29` -> initial position
 - `UnknownTiming` in each node -> pace / timing / speed byte
 
 Still unresolved:
@@ -133,8 +152,11 @@ Still unresolved:
 - `Unknown2A`
 - `Unknown2B`
 - `Unknown2C`
-- `Unknown2D`
 - node `Fract1`, `Fract2`
+
+`Unknown2D` now has non-breaking `FirstActiveNodeIndex` alias. Runtime `rrb_read_record_array` uses token `0x2D` to skip leading node records and compact the remaining records down; installed validation sees the value in range for all 208 shipped RRB files.
+
+`Unknown2A` / `Unknown2B` load a second vector/quaternion pair with the same mirror handling as initial position/rotation, but behavior names remain unresolved. `Unknown2C` is copied to runtime state `+0x40`; installed values are always multiples of 32, but the current Ghidra pass found no consumer.
 
 ## Formats Needing Focused Testing
 
@@ -152,14 +174,14 @@ Remaining caution:
 
 The format is structurally understood, but many flags are still opaque:
 
+- `EVB_Animation.HasUnknown41` and `EVB_SoundAction.HasUnknown41` now have non-breaking `UsesSecondaryResourceLookup` aliases. Runtime reader notes show token `0x41` selects the secondary resource/model lookup path for token `0x33`; installed coverage is 1 of 8 animation records and 7 of 7 sound-action records.
 - event flags: `Unknown2D`, `Unknown3F`, `Unknown40`, `Unknown54`
 - checkpoint flags: `Unknown50`, `Unknown3A`
 - AI path flags: `Unknown36`, `Unknown37`
 - trigger flag: `Unknown27`
-- animation payloads: `Unknown35`, `Unknown36`, `Unknown37`, `Unknown27_*`, `Unknown41`, `Unknown2D`
+- animation payloads: `Unknown35`, `Unknown36`, `Unknown37`, `Unknown27_*`, `Unknown2D`
 - model flags: `Unknown3F`, `Unknown54`
 - effect flags: `Unknown45`, `Unknown46`
-- sound action flag: `Unknown41`
 
 These are good candidates for systematic test-track toggles.
 
@@ -175,6 +197,8 @@ Unknown flags and ints likely map to render-state behavior:
 - texture filtering or wrap mode variants
 
 Needs isolated material tests on known opaque, alpha, and billboard meshes.
+
+Runtime shape notes: `Property2F` is a nested subtype selector (`0x30`/`0x36` bare; `0x31`-`0x35`/`0x37` with byte-narrowed integral payload), and `Property38` carries two subtype bytes. Installed validation sees 2,971 bare flag tokens, 45 `Property38` records, 149 `Alpha` records, and no shipped `Property2F` records across 2,420 materials.
 
 ### MIB
 
@@ -209,16 +233,18 @@ Needs runtime testing only for Stat5/Stat6 consumers, `Unknown34 == 6` fall-thro
 
 Likely:
 
-- `Unknown2B` -> chassis id
-- `Unknown28`-`Unknown2A` -> asset refs
+- `Unknown2B` now has non-breaking `ChassisTag` alias
+- `Unknown29` now has non-breaking `ModelCode` alias
+- `Unknown28` / `Unknown2A` -> extra asset refs
 - `Unknown2D` -> offset/position vector
 - `Unknown2C` -> tuning float or scale-like value
 
 ### CDB
 
-Likely:
+Follow-up:
 
-- `Unknown3C` -> strobe frames on / frames off
+- Directional light `Unknown3C` is a two-int token `0x3C` payload. Installed corpus has 3 uses across 37 directional lights, all `2,4`.
+- Runtime RE traces the payload being stored and a presence bit being set, but current evidence does not prove the visual effect name. Do not expose active strobe/blink editor behavior until a focused RE/debug session or fixture proves the effect.
 - `Unknown36` -> repeated 5-int model payload, still unresolved
 
 ### CMB
@@ -248,8 +274,8 @@ No remaining unresolved fields in CPB.
 
 Likely:
 
-- `Meta 0x2F` and `0x30` are extra index-meta markers
-- they probably participate in draw-batch or partition boundaries
+- `GDB_Meta_Vertices.UnknownByte` now has the non-breaking alias `VertexIndexOffset`; LR1Tools uses it to resolve encoded polygon vertex indices within a vertex meta range
+- `Meta 0x2F` and `0x30` are supported by LibLR1 but unobserved in the installed corpus (`0` shipped records across 812 GDB files); keep them structural until a synthetic fixture or non-installed sample proves payload behavior
 
 ### GHB
 

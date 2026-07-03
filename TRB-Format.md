@@ -23,7 +23,7 @@ One outlier file (`RACEC0R2\NEWTRIG.TRB`) replaces the MAINTRIG slot on that tra
 | Position | `0x29` | LRVector3 | base reader | World-space trigger volume center | 100% |
 | Radius | `0x2A` | float | base reader | Trigger volume radius (15–1000, often round magic values) | 100% |
 | Int2B | `0x2B` | int | base reader | Per-track trigger ID; band correlates with trigger class — see [Trigger Classes](#trigger-classes) | 100% |
-| UnusedFlag2C | `0x2C` | flag | (unverified) | Not in shared base reader. Whether `trb_load` intercepts before delegation is unknown; rejected by base reader's default case if encountered there | 0% |
+| UnusedFlag2C | `0x2C` | flag | `trb_load` | LibLR1-supported and runtime-tolerated, but unobserved in shipped files; gates load-time-only post-processing | 0% |
 | Name | `0x2D` | string | `trb_load` | Dispatcher key for named triggers (resolved at load to dispatcher-table index). Must be intercepted by `trb_load` before delegation since the base reader rejects `0x2D` | 6.5% overall; 0% ENVIRON, 18.6% MAINTRIG, 28.6% NEWTRIG |
 | UnusedInt2E | `0x2E` | int | `trb_load` | Vestigial; present in 1 of 275 shipped records (NEWTRIG only). Same delegation logic as `0x2D` | 0.4% |
 | Bool2F | `0x2F` | flag | base reader | Marks ambient (non-dispatched) triggers; mutually exclusive with `Name` — see [Trigger Classes](#trigger-classes) | 74.5% |
@@ -68,7 +68,7 @@ Staging offset `+0x00` is the caller-supplied context pointer (`uStack_28 = *(un
 
 ## Engine Notes
 
-- **`UnusedFlag2C` (property `0x2C`)** is supported by the engine but does not appear in any shipped TRB file (verified across 275 records in 28 files). It gates additional per-record post-processing during load. LibLR1 parses it for tolerance.
+- **`UnusedFlag2C` (property `0x2C`)** is LibLR1-supported and runtime-tolerated, but unobserved in shipped files (verified across 275 records in 28 files). It gates additional per-record post-processing during load. Keep it as structural/tolerance support until behavior testing proves an editor-facing meaning.
 - **Trigger dispatch is name-based, not enum-based.** TRB has no type field equivalent to CPB's checkpoint type (0=exit, 1=start/finish, 2=intermediate). Trigger behavior is selected by resolving `Name` to a dispatcher table index at load time. Records without `Name` have no dispatcher binding.
 - **Int2B semantics remain unresolved.** Stored as full uint32 at runtime, consistent with the banded categorical ID structure observed in the corpus dump. Resolution requires tracing consumers of records at runtime offset `+0x04`.
 

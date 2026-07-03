@@ -13,12 +13,12 @@ Named texture definitions with rendering flags. Stored as a dictionary of `TDB_T
 | Property | Hex | Field | Type | Description |
 |---|---|---|---|---|
 | FlipVertical | `0x28` | `FlipVertical` | flag | Flip the texture image vertically |
-| Unknown 29 | `0x29` | `HasUnknown29` + `Unknown29` | flag + int | Known from reference comparison; not observed in the installed corpus |
+| Unknown 29 | `0x29` | `HasUnknown29` + `Unknown29` | flag + int | LibLR1-supported from reference comparison; unobserved in shipped files |
 | IsBitmap | `0x2A` | `IsBitmap` | flag | Texture references a BMP file (vs. TGA) |
 | IsTga | `0x2B` | `IsTga` | flag | Texture references a TGA file |
 | ChromaKey | `0x2C` | `HasChromaKey` + `ChromaKey` | flag + LRColor (RGB, no alpha) | Color to treat as transparent (punch-through / color-key) |
 | Bool2D | `0x2D` | `Bool2D` | flag | Unknown flag |
-| Unknown 2E | `0x2E` | `Unknown2E` | flag | Bare flag; semantics unresolved |
+| Unknown 2E | `0x2E` | `Unknown2E` | flag | LibLR1-supported from reference comparison; unobserved in shipped files |
 
 All properties are optional. Flags are emitted as a bare token byte with no value; `0x29` emits a token followed by one int.
 

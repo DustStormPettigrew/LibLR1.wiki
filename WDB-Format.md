@@ -31,6 +31,21 @@ These are string arrays referencing other files by name:
 | Ambient Lights | `0x48` | `Dict<string, WDB_AmbientLight>` | Ambient lighting |
 | Directional Lights | `0x49` | `Dict<string, WDB_DirectionalLight>` | Directional lighting |
 
+## WDB_Billboard
+
+Billboard sprites are camera-facing textured sprites. LibLR1 keeps the original token-shaped fields and exposes conservative aliases for editor-facing size and culling behavior.
+
+| Property | Hex | LibLR1 Raw Field | Alias | Type | Notes |
+|---|---|---|---|---|---|
+| Position | `0x31` | `Position` | — | LRVector3 | World position |
+| Axis / pivot vector | `0x38` | `Unknown38` | `PivotAxis` | LRVector3 | Shipped values are usually `0,0,1`; absent on 7 / 139 installed billboards. |
+| Texture | `0x39` | `TextureName` | — | string | Texture/material name |
+| Width | `0x3A` | `Unknown3A` | `Width` | float | Non-zero for all 139 installed billboards. |
+| Height | `0x3B` | `Unknown3B` | `Height` | float | Non-zero for all 139 installed billboards. |
+| Cull radius | `0x3C` | `Unknown3C` | `CullRadius` | float | Installed range is 300-2000. |
+| Extra int pair | `0x2B` | `Unknown2B_A/B` | — | 2 x int | Still unresolved |
+| Extra int pair | `0x3E` | `Unknown3E_A/B` | — | 2 x int | Still unresolved |
+
 ## Common Object Properties
 
 Most scene objects share these properties:
@@ -44,9 +59,19 @@ Most scene objects share these properties:
 
 References a GDB by index + unknown float. Properties: Position, Rotation, Unknown_3E array, Unknown_3F (2 floats), Unknown_42 (bool flag).
 
+Token `0x35` is exposed as raw `Unknown_35` and alias `InteractionBehaviorType`. No shipped static model has a non-zero value.
+
 ## WDB_AnimatedModel
 
-References GDB+ADB+SDB (or ADB+SDB without GDB). Additional property `0x35` (int).
+References GDB+ADB+SDB (or ADB+SDB without GDB).
+
+| Property | Hex | LibLR1 Raw Field | Alias | Type | Notes |
+|---|---|---|---|---|---|
+| Interaction / behavior type | `0x35` | `Unknown_35` | `InteractionBehaviorType` | int | Only one shipped non-zero value is known: `adshtct1` in `RACEC0R2\TEST.WDB` uses value `3`, observed as the shot-counter shortcut trigger. Other values are not named. |
+
+`WDB_BDBModel`, `WDB_BVBModel`, and `WDB_Camera` also expose the same alias for token `0x35`, but all installed values are zero.
+
+Follow-up: token `0x35` should get a focused RE/debug pass before any value-specific enum names beyond observed value `3` are surfaced.
 
 ## WDB_Camera
 

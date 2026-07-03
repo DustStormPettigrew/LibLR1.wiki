@@ -51,10 +51,16 @@ The meta array contains interleaved entries of different types, identified by a 
 |---|---|---|
 | `0x27` | GDB_Meta_Material | `MaterialId` (ushort) — index into the Materials array |
 | `0x2D` | GDB_Meta_Indices | `Offset` (ushort), `Length` (ushort) — polygon range |
-| `0x31` | GDB_Meta_Vertices | `UnknownByte` (byte), `Offset` (ushort), `Length` (ushort) — vertex range |
+| `0x2F` | GDB_Meta_2F | `Value` (int) — unresolved extra index-meta marker |
+| `0x30` | GDB_Meta_30 | none — unresolved extra index-meta flag |
+| `0x31` | GDB_Meta_Vertices | `VertexIndexOffset` / raw `UnknownByte` (byte), `Offset` (ushort), `Length` (ushort) — vertex index base and range |
 | `0x32` | GDB_Meta_Bone | `BoneId` (ushort) — skeleton bone reference |
 
 The meta entries define how the flat vertex/polygon arrays are partitioned into sub-meshes, each with its own material, vertex range, and polygon range.
+
+`GDB_Meta_Vertices.VertexIndexOffset` is a non-breaking alias over the raw `UnknownByte` field. LR1Tools uses this value while reconstructing mesh segments by subtracting it from encoded polygon vertex indices before applying the vertex-range `Offset`. The alias describes current LibLR1/LR1Tools structural behavior.
+
+Installed-corpus validation currently sees 7,915 vertex-meta records and zero shipped `GDB_Meta_2F` or `GDB_Meta_30` records across 812 GDB files. LibLR1 supports meta `0x2F` and `0x30`, but they are unobserved in shipped files; keep them as structural tokens until a synthetic fixture or non-installed sample proves payload behavior.
 
 ## Read/Write Support
 

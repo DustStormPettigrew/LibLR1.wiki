@@ -21,7 +21,7 @@ Cutscene event data. CEB files bind cutscene scene names, language/image/movie/s
 
 ## Notes
 
-Engine analysis shows support for an additional dormant token `0x36`, but the installed corpus has no structural shipped use of it. Treat it as unsupported for editor UI until a sample proves its payload shape.
+Engine analysis shows support for an additional dormant token `0x36`, but the installed corpus has no structural shipped use of it. LibLR1 intentionally does not model token `0x36` yet because the payload shape is unproven. Treat it as unsupported for editor UI until a real or synthetic sample proves the payload shape.
 
 ## Read/Write Support
 

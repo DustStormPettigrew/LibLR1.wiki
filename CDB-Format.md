@@ -25,11 +25,17 @@ Each sub-object has `StartFrame` (`0x2B`) and `Duration` (`0x2C`) properties for
 
 Uses `ReadCollidableDictionaryBlock` — keys may collide (same name used multiple times).
 
+## Directional Light Unknown3C
+
+Directional-light token `0x3C` is parsed as `Unknown3C`, a two-int payload. Installed validation sees 37 directional lights across the shipped CDB corpus; 3 carry `Unknown3C`, all with values `2,4`.
+
+Keep this field conservative. Runtime RE shows the executable stores the two ints and marks the directional-light record as having the payload, but current evidence does not prove a visual name such as strobe or blink timing. Treat visual behavior as a follow-up RE/debug task before exposing editor behavior.
+
 ## Read/Write Support
 
 Read/write. Path-loaded files preserve original bytes on no-change save; edited files use the LibLR1 semantic writer.
 
-Installed validation: `--small-family-formats` covers 17 CDB files and 29 cutscene records.
+Installed validation: `--small-family-formats` covers 17 CDB files, 29 cutscene records, 37 directional lights, and 3 directional-light `Unknown3C` payloads.
 
 ---
 

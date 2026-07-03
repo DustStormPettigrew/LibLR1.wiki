@@ -18,17 +18,17 @@ The installed corpus has 14 `HAZARDS.HZB` files. Focused LibLR1 validation loads
 
 | Token | LibLR1 name | Shape |
 |---|---|---|
-| `0x28` | flag/structural object | Bare token |
-| `0x29` | flag/structural object | Bare token |
+| `0x28` | Pillar objects | Bare token; native loader resolves `piltop` / `pilcol` |
+| `0x29` | Sphinx blowup | Bare token; native loader resolves `sphinx` / `blowup` |
 | `0x2A` | flag/structural object | Bare token |
-| `0x2B` | flag/structural object | Bare token |
-| `0x2C` | flag/structural object | Bare token |
-| `0x2D` | flag/structural object | Bare token |
+| `0x2B` | Ghost trail | Bare token; native loader resolves `ghostly` / `gtrail` |
+| `0x2C` | Lava/bubble setup | Bare token; native loader resolves `mmlavbl` |
+| `0x2D` | Mars Mission code setup | Bare token; native loader resolves `mmcode1` / `mmcode2` / `mmcode3` |
 | `0x2E` | flag/structural object | Bare token |
 | `0x2F` | flag/structural object | Bare token |
-| `0x30` | flag/structural object | Bare token |
+| `0x30` | Default display/particle setup | Bare token; native loader resolves `dp_def` |
 | `0x32` | flag/structural object | Bare token |
-| `0x33` | Path hazard | Struct with vectors, radius, checkpoint |
+| `0x33` | Cannon / path struct | Struct with vectors, radius, checkpoint; native loader resolves `cannonb` |
 | `0x34` | Destructible hazard | Struct with collision model, model list, checkpoint |
 | `0x36` | Surface hazard | String plus two floats |
 | `0x3D` | Water zone | Struct with two vertex/index arrays and optional path sub-struct |
@@ -44,6 +44,8 @@ The installed corpus has 14 `HAZARDS.HZB` files. Focused LibLR1 validation loads
 `lr_load_hzb` is an object factory. It reads token `0x27`, then allocates a runtime object per hazard token and calls that object's virtual load slot. Some runtime names are resource-string backed, such as pillar objects (`piltop`/`pilcol`), sphinx blowup (`sphinx`/`blowup`), ghost trail (`ghostly`/`gtrail`), `mmlavbl`, `mmcode1`-`mmcode3`, `dp_def`, and cannon (`cannonb`).
 
 Water zones are confirmed by Ghidra as token `0x3D`: `hzb_load_water_zone` reads vertex/index arrays under tokens `0x37` and `0x38` and accepts the token `0x33` path/cannon sub-struct.
+
+LibLR1 keeps the raw `Type` byte and existing fields intact, but exposes `NativeRole` for evidence-backed roles and non-breaking `CannonData` / `CannonPath` aliases for the token `0x33` struct where the native loader resolves `cannonb`. Tokens without resource-string or runtime-behavior evidence remain structural.
 
 ## Read/Write Support
 

@@ -8,7 +8,7 @@ Defines sky color gradients for track environments. Supports multiple named grad
 |---|---|---|---|
 | Gradient Sets | `0x2C` | `Dict<string, SKB_Gradient>[]` | Array of named gradient dictionaries |
 | Preferred Set | `0x2D` | string | Name of the default gradient set |
-| Unknown Float | `0x2E` | float (nullable) | Unknown purpose |
+| Horizon Offset | `0x2E` | float (nullable) | Exposed as `HorizonOffset`; raw `UnknownFloat` remains available. Runtime loader stores this top-level SKB float at sky-material state `+0xAC`. |
 
 ## SKB_Gradient Properties
 
@@ -27,7 +27,7 @@ The gradient set array uses a custom nested parsing pattern (not the standard `R
 
 Read/write. Path-loaded files preserve original bytes on no-change save; edited files use the LibLR1 semantic writer.
 
-Installed validation: `--small-family-formats` covers all 14 shipped SKB files, 16 gradient sets, and 16 gradients.
+Installed validation: `--small-family-formats` covers all 14 shipped SKB files, 16 gradient sets, 16 gradients, and 4 `HorizonOffset` values.
 
 ---
 
