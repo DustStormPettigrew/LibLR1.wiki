@@ -83,10 +83,11 @@ Installed-corpus check: 139 billboards across 10 WDB files; width/height/cull-ra
 
 Animated model:
 
-- `Unknown35` / `Unknown_35` now has non-breaking `InteractionBehaviorType` aliases on WDB model/camera classes carrying token `0x35`
-- value `3` on animated model `adshtct1` in `RACEC0R2\TEST.WDB` appears to trigger shot-counter behavior
-- other `0x35` values remain unnamed; installed corpus has 1026 WDB object records with only this one non-zero value
-- Follow-up: token `0x35` needs a focused RE/debug pass before promoting value-specific editor behavior beyond the observed value `3` note
+- `Unknown35` / `Unknown_35` now has non-breaking `AnimationSelector` aliases where the runtime consumes token `0x35` (animated models and cameras).
+- runtime readers accept int or string `0x35` payloads, resolve them to an animation index, call `lr_process_renderer_0047fcb0`, and set animation flag `0x10000`.
+- value `3` on animated model `adshtct1` in `RACEC0R2\TEST.WDB` appears downstream as shot-counter shortcut behavior, but that does not prove a generic interaction mode, weapon-hit callback selector, or shortcut-trigger enum.
+- other `0x35` values remain unnamed; installed corpus has 1026 WDB object records with only this one non-zero value.
+- Follow-up: token `0x35` needs a focused RE/debug pass before promoting value-specific editor behavior beyond the observed value `3` note.
 
 Likely but not yet final:
 
@@ -123,16 +124,16 @@ Decoded shape (Ghidra, 2026-06-25):
 |---|---|---|---|
 | Int28 | `0x28` | int | May appear with explicit value (preceded by `0x2B` sub-marker) or "bare" (use reader's default — `this_00[0xe]`, usually 0). Bare/explicit recorded in a presence bitmask (bit 1). |
 | Int29 / ScheduleThreshold | `0x29` | int | Same explicit/bare protocol as `0x28`, presence bit 2. The value is passed to the runtime scheduler object as its threshold. When explicit, the loaded value is interpreted as a **range upper bound** and randomized at load (`lr_process_renderer_00446590` applies a PRNG-table mod). |
-| Int2A | `0x2A` | int | Always explicit (direct `read_integral`); no sub-marker. |
-| Int2D / SchedulerRegistrationGate | `0x2D` | int | Always explicit. When `0`, the record initializer calls `FUN_00446880(this, randomized_Int29)`, which registers a runtime scheduler object. Nonzero behavior still needs testing. |
+| Int2A / EventId | `0x2A` | int | Always explicit (direct `read_integral`); no sub-marker. Scheduler callback passes it to EVB event/action helpers when not `-1`. |
+| Int2D / SchedulerRegistrationGate | `0x2D` | int | Always explicit. When `0`, the record initializer calls `FUN_00446880(this, randomized_Int29)`, which registers a runtime scheduler object. When nonzero, `lr_race_tick` decrements it by delta and registers the scheduler object after the countdown expires. |
 
 Runtime record size: 0x24 bytes (same as CPB). 3-bit presence bitmask (`uVar7`) stored at runtime `+0x1C` with bit 0 masked off (`& 0xfffffffe`).
 
-**LibLR1 parser/write-back status resolved 2026-07-02.** `TIB.cs` now treats `0x2B` as an inline explicit-value sub-marker under `0x28` / `0x29`, not as a standalone int property. Installed validation (`--timer-formats`) covers all 14 shipped `TIMER.TIB` files: 9 records, `explicit28=1`, `explicit29=3`, byte-identical write-back. `TIB_Unknown27` now exposes non-breaking `ScheduleThreshold` and `SchedulerRegistrationGate` aliases for the runtime-backed `Int29` and `Int2D` behavior, while retaining the raw token fields.
+**LibLR1 parser/write-back status resolved 2026-07-02.** `TIB.cs` now treats `0x2B` as an inline explicit-value sub-marker under `0x28` / `0x29`, not as a standalone int property. Installed validation (`--timer-formats`) covers all 14 shipped `TIMER.TIB` files: 9 records, `explicit28=1`, `explicit29=3`, byte-identical write-back. `TIB_Unknown27` now exposes non-breaking `ScheduleThreshold`, `SchedulerRegistrationGate`, and `EventId` aliases for the runtime-backed `Int29`, `Int2D`, and `Int2A` behavior, while retaining the raw token fields.
 
 Open items:
 
-- Behavior-test `Int28`, `Int2A`, and the nonzero cases for `SchedulerRegistrationGate` before applying final semantic field renames. Current runtime trace proves the `ScheduleThreshold` scheduler path and storage/control flow for the other fields, but not final visual or in-game effect names.
+- Behavior-test `Int28` before applying a final semantic field rename. Current runtime trace proves alternating scheduler interval behavior for `Int28`, `ScheduleThreshold` scheduler behavior for `Int29`, delayed registration behavior for nonzero `SchedulerRegistrationGate`, and EVB dispatch-id behavior for `EventId`, but not final visual or in-game effect names for the timer as a whole.
 - Decompile `lr_reader_read_integral` (`0x00479220`) only if the shared helper's exact behavior is needed for naming or cross-format comparison; it no longer blocks LibLR1's TIB parser shape.
 - Mirror the corrected `0x2B` sub-marker handling into `tib.py` if the Python reference layer is updated.
 

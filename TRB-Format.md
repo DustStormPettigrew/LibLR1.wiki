@@ -104,6 +104,8 @@ Observations:
 
 Installed-corpus no-change round-trip is byte-identical for all 28 shipped `.TRB` files covering 275 trigger records. LibLR1 now writes trigger records and preserves original bytes for unchanged path-loaded files. Trigger class semantics remain conservative where runtime behavior is not fully traced.
 
+Track Editor consumes the confirmed fields for display: the Triggers tab lists source file, class, name, position, and radius, and the 3D view draws radius rings from `Position`/`Radius`. `UnusedFlag2C` remains hidden structural compatibility support.
+
 ---
 
 *[Back to Home](Home)*

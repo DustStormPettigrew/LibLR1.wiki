@@ -58,7 +58,7 @@ The meta array contains interleaved entries of different types, identified by a 
 
 The meta entries define how the flat vertex/polygon arrays are partitioned into sub-meshes, each with its own material, vertex range, and polygon range.
 
-`GDB_Meta_Vertices.VertexIndexOffset` is a non-breaking alias over the raw `UnknownByte` field. LR1Tools uses this value while reconstructing mesh segments by subtracting it from encoded polygon vertex indices before applying the vertex-range `Offset`. The alias describes current LibLR1/LR1Tools structural behavior.
+`GDB_Meta_Vertices.VertexIndexOffset` is a non-breaking alias over the raw `UnknownByte` field. LR1Tools and Track Editor use this value while reconstructing mesh segments by subtracting it from encoded polygon vertex indices before applying the vertex-range `Offset`. The alias describes current LibLR1/tooling structural behavior.
 
 Installed-corpus validation currently sees 7,915 vertex-meta records and zero shipped `GDB_Meta_2F` or `GDB_Meta_30` records across 812 GDB files. LibLR1 supports meta `0x2F` and `0x30`, but they are unobserved in shipped files; keep them as structural tokens until a synthetic fixture or non-installed sample proves payload behavior.
 

@@ -18,7 +18,7 @@ Runtime loader notes:
 
 - `0x28` and `0x29` load the initial rotation and position, with mirror handling applied to Y and quaternion Y/W.
 - `0x2A` and `0x2B` load a second vector/quaternion pair with the same mirror-axis handling, but current evidence does not prove final behavior names.
-- `0x2D` is read before the node array and used by `rrb_read_record_array` to skip the leading node records and compact the remaining records down. LibLR1 exposes this as `FirstActiveNodeIndex`.
+- `0x2D` is read before the node array and used by `rrb_read_record_array` to skip the leading node records and compact the remaining records down. LibLR1 exposes this as `FirstActiveNodeIndex`; Track Editor and LR1Tools consume that active slice for path display/export while preserving the raw node array in LibLR1. Track Editor list rows show both active path point indexes and their native node indexes.
 - `0x2C` is copied to runtime state `+0x40`; shipped values are always multiples of 32, but no consumer was identified in the current Ghidra pass.
 
 ## RRB_Node

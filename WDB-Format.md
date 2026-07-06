@@ -55,11 +55,13 @@ Most scene objects share these properties:
 | Position | `0x31` | LRVector3 | World position |
 | Rotation | `0x32` | 2 × LRVector3 | Forward vector + up vector |
 
+Track Editor derives the missing right axis from `RotationUp x RotationFwd`. When the forward/up vectors are longer than unit length, their length is treated as object placement scale; this preserves scaled shipped objects such as `RACEC1R1\TITTRK.WDB` entries with vector lengths `3.5`, `4.5`, and `5.25`.
+
 ## WDB_StaticModel
 
 References a GDB by index + unknown float. Properties: Position, Rotation, Unknown_3E array, Unknown_3F (2 floats), Unknown_42 (bool flag).
 
-Token `0x35` is exposed as raw `Unknown_35` and alias `InteractionBehaviorType`. No shipped static model has a non-zero value.
+LibLR1 accepts token `0x35` as raw `Unknown_35` for compatibility, but the traced runtime static-model loader does not consume this token. No shipped static model has a non-zero value.
 
 ## WDB_AnimatedModel
 
@@ -67,11 +69,13 @@ References GDB+ADB+SDB (or ADB+SDB without GDB).
 
 | Property | Hex | LibLR1 Raw Field | Alias | Type | Notes |
 |---|---|---|---|---|---|
-| Interaction / behavior type | `0x35` | `Unknown_35` | `InteractionBehaviorType` | int | Only one shipped non-zero value is known: `adshtct1` in `RACEC0R2\TEST.WDB` uses value `3`, observed as the shot-counter shortcut trigger. Other values are not named. |
+| Initial animation selector | `0x35` | `Unknown_35` | `AnimationSelector` | int | Runtime accepts an int or string payload and resolves it to an animation index, then calls `lr_process_renderer_0047fcb0` and sets runtime animation flag `0x10000`. LibLR1 currently preserves the shipped int form. Only one shipped non-zero int is known: `adshtct1` in `RACEC0R2\TEST.WDB` uses value `3`, observed downstream as shot-counter shortcut behavior. Other values are not named. |
 
-`WDB_BDBModel`, `WDB_BVBModel`, and `WDB_Camera` also expose the same alias for token `0x35`, but all installed values are zero.
+Token `0x35` is not proven as a generic interaction mode, weapon-hit callback selector, or shortcut-trigger enum. Do not add value-specific enums without stronger runtime/debug evidence.
 
-Follow-up: token `0x35` should get a focused RE/debug pass before any value-specific enum names beyond observed value `3` are surfaced.
+`WDB_Camera` also uses token `0x35` as `AnimationSelector` for the linked animated model, but all installed camera values are zero. `WDB_BDBModel` and `WDB_BVBModel` keep raw `Unknown_35` compatibility support in LibLR1; their traced runtime loaders do not consume token `0x35`.
+
+Follow-up: token `0x35` should get a focused RE/debug pass before any value-specific enum names are surfaced. The observed value `3` should remain a shipped-object behavior note, not a named enum member.
 
 ## WDB_Camera
 

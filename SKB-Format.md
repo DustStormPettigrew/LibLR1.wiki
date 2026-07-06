@@ -22,6 +22,7 @@ Defines sky color gradients for track environments. Supports multiple named grad
 ## Notes
 
 The gradient set array uses a custom nested parsing pattern (not the standard `ReadDictionaryBlock`), making this one of the more complex formats structurally.
+Track Editor previews `HorizonOffset` by shifting the middle gradient band in its generated skybox mesh; this is editor preview behavior, not a full renderer reconstruction.
 
 ## Read/Write Support
 
