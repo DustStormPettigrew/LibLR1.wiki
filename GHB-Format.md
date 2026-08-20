@@ -18,6 +18,8 @@ Time-trial ghost path data. Similar to RRB but with initial state and slightly d
 | Unknown 2A | `0x2A` | int[3] | Unknown |
 | Unknown 2B | `0x2B` | int | Unknown |
 
+These residual metadata fields should be cross-checked with RRB `0x2A` / `0x2B` because both families sit near pathing/playback setup. Current evidence does not prove ghost timing, AI behavior, or validation semantics.
+
 ## GHB_Node
 
 | Field | Type | Description |

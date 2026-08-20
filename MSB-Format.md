@@ -30,9 +30,12 @@ Menu style definitions used alongside MIB layout files. MSB records bind named s
 
 ## Notes
 
-- Text styles use font `0x29`, color `0x2A`, optional alignment `0x2E`, and parameter `0x2F`.
+- Text styles use font `0x29`, color `0x2A`, optional alignment `0x2E`, and parameter `0x2F`. Native tracing bounds the load/storage path through menu-object handler `004529c0` -> `0048c540` -> `0048c670`; the visible text draw consumer is still pending.
 - Buttons use bindings `0x28`, fonts `0x29`, colors `0x2A`, alignment `0x2E`, and layout `0x3A`.
 - The installed corpus covers 9 `.MSB` files. The EXE also dispatches a `0x36` section with three binding groups, optional font refs, a rect, and layout. LibLR1 supports this native shape through synthetic validation, but no shipped MSB file uses it.
+- Current shipped section counts from LibLR1 inspection: `Images=38`, `Icons=5`, `Scenes=2`, `PieceSets=2`, `PartContainers=5`, `TextEdits=1`, `TextStyles=5`, `ImageBoxes=3`, `Buttons=5`, and `Sliders=2`.
+- Current native dispatch tracing found the top-level `0x3E` button route outside the ordinary `0048c540` style-section dispatcher: handler `004529c0` special-cases `0x3E` to `00452b90`, which allocates `0x104` bytes per button record and delegates each body to `004529e0`.
+- Shared layout properties, text-style `Param`, piece-set params, and button style fields need visible menu diffs before stronger semantic names are promoted. The active test list lives in `_decompilation/LegoRacers_exe/analysis/visual_confirmation.md`.
 
 ## Read/Write Support
 

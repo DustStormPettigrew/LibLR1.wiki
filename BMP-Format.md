@@ -1,6 +1,6 @@
-# BMP — Bitmap (Non-Standard)
+# BMP — Bitmap
 
-Custom compressed image format. **Does NOT use the token-based binary encoding.** This is completely independent.
+LEGO Racers loads both its packed bitmap form and ordinary uncompressed Windows BMP files. This format does **not** use the shared token encoding.
 
 ## Header
 
@@ -12,13 +12,15 @@ Custom compressed image format. **Does NOT use the token-based binary encoding.*
 | 4 | 2 | int16 | Height |
 | 6 | varies | BGR × palette | Color palette (if palettized) |
 
-## Encoding Types
+## Packed Encoding Types
 
 | Value | Hex | Mode | Description |
 |---|---|---|---|
 | 4 | `0x04` | Palette 4-bit | 16-color palette, 2 pixels per byte |
 | 8 | `0x08` | Palette 8-bit | 256-color palette, 1 pixel per byte |
-| 152 | `0x98` | Direct RGB | 3 bytes per pixel, no palette |
+| 24 | `0x18` | Direct BGR | 3 bytes per pixel, no palette |
+| 32 | `0x20` | Direct BGRA-like input | 4 bytes per pixel; alpha is not modeled by the game surface path |
+| 152 | `0x98` | Direct BGR | 3 bytes per pixel, no palette; LibLR1's normalized edited-output form |
 
 ## Palette Colors
 
@@ -39,6 +41,12 @@ The RLE algorithm was reverse-engineered by **Sluicer**.
 
 For 4-bit images, each scanline is padded to a whole byte. The decoded payload length is `((width + 1) / 2) * height`, not `(width * height + 1) / 2` across the full image as one continuous nibble stream.
 
+## Standard Windows BMP Input
+
+The matched loader also accepts uncompressed `BM` files with 12-, 40-, or 64-byte DIB headers and 4-, 8-, 16-, 24-, or 32-bit pixels. Standard rows are bottom-up unless the signed height indicates top-down storage. Palettes, row padding, and supported 16/32-bit masks are converted into the same RGB model as packed images.
+
+Packed indexed files may deliberately omit their embedded palette because the runtime supplies one externally. Such a file cannot be decoded as a standalone RGB document; none occur in the identified corpora.
+
 ## Read/Write Support
 
 Read and write.
@@ -48,11 +56,13 @@ Unchanged path-loaded LR custom BMP files preserve their original bytes on save,
 Constructed or edited BMP output emits:
 
 - direct RGB (`0x98`)
+- BGR pixel order
 - raw blocks where `blockLengthCompressed == blockLengthDecompressed`
+- blocks no larger than the matched loader's 1500-byte decompression buffer
 
-Palettized output and LR1 RLE encoding for newly constructed/edited files are not implemented yet.
+Palettized, standard-BMP, and LR1 RLE output for newly constructed or edited files are not implemented. This normalization is deliberate: unchanged files require `BYTE_IDENTICAL`, while edited files preserve the complete pixel model rather than their original encoding choice.
 
-The installed corpus contains both LR custom `.BMP` files and a few standard Windows BMP files. LibLR1's `BMP` class covers the LR custom format.
+The ten-corpus reconciliation matrix discovered, parsed, wrote, and byte-identically reproduced 8,999 BMP files with zero failures.
 
 ---
 

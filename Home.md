@@ -24,30 +24,30 @@ Formats with independent encodings (SRF string tables, BMP image data) are also 
 |---|---|---|---|
 | [GDB](GDB-Format) | 3D Model | R/W | Mesh geometry — vertices (normal or colored), polygons, materials, meta |
 | [WDB](WDB-Format) | 3D Scene | R/W | Scene graph — references TDB/MDB/ADB/GDB/SDB/BDB/MAB/BVB; defines static models, animated models, cameras, lights, billboards |
-| [BVB](BVB-Format) | Collision Mesh | R | Physics collision geometry — vertices, polygons with material index, polygon ranges |
+| [BVB](BVB-Format) | Collision Mesh | R/W | Physics collision geometry — vertices, polygons with material index, polygon ranges |
 | [TDB](TDB-Format) | Texture List | R/W | Named texture entries with bitmap/color flags |
 | [MDB](MDB-Format) | Material List | R/W | Named materials — ambient/diffuse color, texture name, alpha, boolean flags |
 | [TMB](TMB-Format) | Material Physics | R/W | Named track material physics properties; semantic names still token-based |
 | [MAB](MAB-Format) | Material Animations | R/W | Material frame sequences and animation definitions (offset, length, speed) |
-| [BDB](BDB-Format) | Bounding Data | R | Bounding boxes and unknown spatial data; referenced by WDB |
+| [BDB](BDB-Format) | Bounding Data | R/W | Bounding hierarchy and visible-region data referenced by WDB |
 
 ### Skeleton & Animation
 
 | Ext | Name | R/W | Description |
 |---|---|---|---|
-| [SDB](SDB-Format) | Skeleton Structure | R/W | Named bone hierarchy — position (Vector3), transform (Quaternion), parent reference |
+| [SDB](SDB-Format) | Scene Nodes | R/W | Named node hierarchy — position, quaternion rotation, and optional parent-node reference |
 | [ADB](ADB-Format) | Skeletal Animation | R/W | Animation data — position offsets, quaternion transforms, time offsets, pointer table, named animation meta; unchanged path-loaded files preserve compact array shape |
 
 ### Track & Racing
 
 | Ext | Name | R/W | Description |
 |---|---|---|---|
-| [RAB](RAB-Format) | Track Header | R | Track manifest — references to scene, collision, powerups, skybox, hazards, checkpoints, sounds, emitters |
+| [RAB](RAB-Format) | Track Header | R/W | Track manifest — references to scene, collision, powerups, skybox, hazards, checkpoints, sounds, and emitters |
 | [CPB](CPB-Format) | Checkpoint Layout | R/W | Checkpoint array — direction normal, timing data, location |
 | [PWB](PWB-Format) | Powerup Layout | R/W | Color bricks (position + color) and white bricks (position only) |
-| [HZB](HZB-Format) | Hazards | R | Track hazards — rotating objects, destructibles, surface effects, water zones, animated obstacles |
-| [EVB](EVB-Format) | Event Script | R | Track events — transform records, animations, triggers, checkpoints, AI path modes, effects, actions, sound actions |
-| [SKB](SKB-Format) | Skybox Gradient | R/W | Named gradient sets — 3 RGB colors per gradient, preferred set selection |
+| [HZB](HZB-Format) | Hazards | R/W | Polymorphic track-hazard objects, including destructibles, doors, water, lightning, rollers, and UFO-beam behavior |
+| [EVB](EVB-Format) | Event Script | R/W | Thirteen source-named event-resource families with duplicate event IDs and nested start/active/end links preserved |
+| [SKB](SKB-Format) | Sky States | R/W | Named sky states with timed top/middle/bottom color keyframes, initial state, and optional height offset |
 | [EMB](EMB-Format) | Particle Emitters | R/W | Named visual particle emitter configurations |
 | [SPB](SPB-Format) | Start Positions | R/W | Racer starting positions — indexed positions for all racers |
 | [TGB](TGB-Format) | Track Gameplay | R/W | Optional trigger boxes — trigger/teleport positions with checkpoint IDs |
@@ -106,7 +106,7 @@ Formats with independent encodings (SRF string tables, BMP image data) are also 
 |---|---|---|---|
 | [LRS](LRS-Format) | Save / Leaderboard | R/W | Fixed-struct save data wrapped in 127+1 checksum blocks; decoded header/leaderboards plus N × 557-byte car records; [ConfigBytes minifig mapping](ConfigBytes-Mapping) resolved |
 | [SRF](SRF-Format) | String Resources | R/W | UCS-2 string table with offset array — does NOT use token encoding |
-| [BMP](BMP-Format) | Bitmap | R/W | Custom image format — reads 4-bit palette, 8-bit palette, or direct RGB; unchanged files preserve original bytes; new output writes direct RGB blocks |
+| [BMP](BMP-Format) | Bitmap | R/W | Reads LR packed 4/8/24/32-bit images and uncompressed Windows BMP variants; unchanged files preserve original bytes; edited output normalizes to packed direct BGR |
 | [JAM](JAM-Format) | Archive Container | R/W | `LJAM` recursive directory and raw-payload container; extract, rebuild, and targeted replacement support |
 | [SBK](SBK-Format) | Sound Bank | R/W | ASCII PCM sound list with optional directory prefix |
 
@@ -114,12 +114,12 @@ Formats with independent encodings (SRF string tables, BMP image data) are also 
 
 - [BMP, TDB, and MDB Transparency Relationship](BMP-TDB-MDB-Transparency) — Practical transparency split across bitmap, texture, and material formats
 
-### Partially Decoded / Unknown
+### Structurally Reconciled, With Residual Fields
 
 | Ext | Name | Notes |
 |---|---|---|
-| [TIB](TIB-Format) | Timer Binary | Array of structs with int properties; `0x2B` is an inline explicit-value sub-marker |
-| [TRB](TRB-Format) | Unknown | Array of structs with Vec3, float, int, string, bool properties |
+| [TIB](TIB-Format) | Timer Binary | Timers with on/off durations, event IDs, initial delays, and an inline duration-randomization marker |
+| [TRB](TRB-Format) | Trigger Binary | Trigger position, radius, event ID, and mirror-registration flag; uncommon tokens `0x2C`–`0x2E` remain conservative |
 
 ### Documented Elsewhere
 

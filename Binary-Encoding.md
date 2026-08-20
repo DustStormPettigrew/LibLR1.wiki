@@ -2,6 +2,8 @@
 
 All token-based formats in LEGO Racers share a common serialization layer implemented in `LRBinaryReader`/`LRBinaryWriter` and `BinaryFileHelper`.
 
+For the shared native loader, lazy expansion, and per-format parse-time dispatch, see [Token Reader Architecture](Token-Reader-Architecture).
+
 ## Token Enum
 
 Every typed value in the binary stream is prefixed by a single-byte token:
@@ -40,7 +42,7 @@ Within blocks, **property ID bytes** identify individual fields. Properties are 
 
 ## Compression / Decompression
 
-Binary files on disk may be compressed using a struct-based compression scheme. `BinaryFileHelper.Decompress()` handles this transparently:
+Binary files on disk may be compressed using a struct-based compression scheme. `BinaryFileHelper.Decompress()` handles this transparently: Compression exists **only on the read path**. The engine decompresses transparently at load, but contains no in-game compressor: the struct-template definer is called only from the input-expansion path and has no output-side caller. Shipped `0x14`/`0x16` compression is therefore attributable to **offline tooling**, not the game. A game-faithful writer that emits raw (uncompressed) tokens produces files the engine's own reader accepts — semantic identity is preserved, byte-identity with a *compressed* original is not.
 
 - **`0x16` (Struct)** — Defines a reusable struct template: `[struct_id] [field_count] [field_token_types...]`
 - **`0x14` (Array)** — Inline array: `[array_length as int16] [element_token_type] [elements...]`
@@ -82,3 +84,20 @@ Like struct arrays, but each element has an optional string key:
 `ReadIntegralWithHeader()` accepts any of: `SByte`, `Byte`, `Int32`, `UShort`, `Short`. The file format picks the smallest type that fits the value. This is why the same field may use different token types in different files.
 
 See [Primitive Types](Primitive-Types) for the composite types built on these tokens.
+
+## Serialization writers (reference, not runtime)
+
+The executable contains two compiled token writers. **Both are dead** — zero runtime callers in the live database. The game reads token formats into objects and never serializes them back at runtime. These are documented as encoding references and to prevent future confusion; neither is authoritative over the on-disk format the reader consumes.
+
+**Text writer** (`0x004DBA60`) — emits the human-readable `.??F` source form: literal ASCII `{ } [ ] , ;`, `%d`/`%f`, quoted strings, and tab indentation. This is the source-text side of the `*F` (text) / `*B` (compiled binary) filename convention.
+
+**Raw binary writer** (reader-table output side, `0x004DBBF8 +0x4C..+0x74`) — emits a raw token stream, the inverse of the reader. It is a faithful reference for **raw primitive encoding**:
+
+- Structural/ID tokens ≤ `0xFF`: written as a single literal byte (token `0x05` → byte `05`, not ASCII `{`).
+- Tokens > `0xFF`: an **extended-token escape** — marker byte `0x13`, then the token as `uint16` little-endian. Likely **latent** in shipped files, since block/property IDs sit at `0x27`+ and never exceed one byte; symmetry with the reader's decode path is unconfirmed.
+- `Float`: byte `0x03` + 4 little-endian bytes. `Int32`: byte `0x04` + 4 little-endian bytes.
+- The whitespace/indent slots (space, tab, flush) are bare `RET` stubs here — binary output has no layout.
+
+It emits **raw only** — no `0x14`/`0x16` construction and no template machinery — consistent with §1 (compression is offline).
+
+**Caution — divergent string encoding:** the raw binary writer emits strings as `0x02 <up to 63 raw bytes> 0x02` (delimiter-style, length-capped). This **does not match** the authoritative on-disk form, which is `0x02 <bytes> 0x00` (null-terminated, no observed length cap — see the `String` token). The writer is dead, unvalidated code; **trust the reader/on-disk null-terminated form**, not the writer's delimited form. Do not treat the 63-byte figure as a format constraint.

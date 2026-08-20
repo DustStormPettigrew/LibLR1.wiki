@@ -6,20 +6,22 @@ AI opponent racing path using compact fixed-point encoding for dense node arrays
 
 | Block ID | Hex | Type | Description |
 |---|---|---|---|
-| Nodes | `0x27` | `RRB_Node[]` | Path node array |
-| Initial rotation | `0x28` | LRQuaternion | Initial path rotation. LibLR1 also keeps `Unknown28` as the raw token alias. |
-| Initial position | `0x29` | LRVector3 | Initial path position. LibLR1 also keeps `Unknown29` as the raw token alias. |
-| Unknown 2A | `0x2A` | LRVector3 | Unknown |
-| Unknown 2B | `0x2B` | LRQuaternion | Unknown |
-| Unknown 2C | `0x2C` | int | Unknown |
-| First active node index | `0x2D` | int | Runtime uses this value while loading the node array. LibLR1 also keeps `Unknown2D` as the raw token alias. |
+| Path points | `0x27` | `RRB_Node[]` | `PathPoints` |
+| Start rotation | `0x28` | LRQuaternion | `StartRotation` |
+| Start position | `0x29` | LRVector3 | `StartPosition` |
+| Loop position | `0x2A` | LRVector3 | `LoopPosition` |
+| Loop rotation | `0x2B` | LRQuaternion | `LoopRotation` |
+| Loop time | `0x2C` | int | `LoopTime` |
+| Loop point index | `0x2D` | int | `LoopPointIndex` in matched 1999 source; also exposed as `FirstActiveNodeIndex` for the verified 2001 loader interpretation. |
 
 Runtime loader notes:
 
 - `0x28` and `0x29` load the initial rotation and position, with mirror handling applied to Y and quaternion Y/W.
-- `0x2A` and `0x2B` load a second vector/quaternion pair with the same mirror-axis handling, but current evidence does not prove final behavior names.
-- `0x2D` is read before the node array and used by `rrb_read_record_array` to skip the leading node records and compact the remaining records down. LibLR1 exposes this as `FirstActiveNodeIndex`; Track Editor and LR1Tools consume that active slice for path display/export while preserving the raw node array in LibLR1. Track Editor list rows show both active path point indexes and their native node indexes.
-- `0x2C` is copied to runtime state `+0x40`; shipped values are always multiples of 32, but no consumer was identified in the current Ghidra pass.
+- `0x2A`, `0x2B`, and `0x2C` are named `LoopPosition`, `LoopRotation`, and `LoopTime` by the matched source. Mirrored loading applies the same coordinate conversion to the loop transform.
+- `0x2D` is `LoopPointIndex` in the matched 1999 declarations. Direct 2001 evidence also shows the loader using it to skip leading records and compact the active slice, so LibLR1 retains `FirstActiveNodeIndex` as a version-specific interpretation rather than flattening that delta into the 1999 name.
+- Node-tail `Fract1`, `Fract2`, and `UnknownTiming` remain unresolved.
+
+The former `Nodes`, `InitialRotation`, `InitialPosition`, and `UnknownXX` properties remain for downstream compatibility but are marked `[Obsolete]`.
 
 ## RRB_Node
 
@@ -76,7 +78,7 @@ At race init, one variant is selected randomly per occupied slot. Normal races u
 
 ## Read/Write Support
 
-Read/write support is byte-identical for all 208 installed `.RRB` fixtures, covering 205139 path nodes. Focused validation asserts `FirstActiveNodeIndex` over all 208 shipped records and requires the value to stay inside the loaded node array. The writer preserves shipped property order, compressed quaternion payloads, and compact node struct arrays.
+The ten-corpus matrix discovered, parsed, wrote, and byte-identically reproduced 1,058 RRB files with zero failures. The writer preserves shipped property order, compressed quaternion payloads, and compact node struct arrays.
 
 ---
 

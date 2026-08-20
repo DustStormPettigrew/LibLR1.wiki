@@ -1,48 +1,35 @@
-# TIB — Timer Binary
+# TIB — Race Timer List
 
-Timer data (confirmed name: Timer Binary per ben221199/LR1). Contains an array of structs with integer properties.
+TIB stores timers that alternate between on and off durations and dispatch EVB event IDs. The canonical names come from the matched 1999 `RaceTimerList` loader and timer update path.
 
 ## Top-Level Block
 
-| Block ID | Hex | Type |
+| Token | Canonical LibLR1 property | Type |
 |---|---|---|
-| Unknown 27 | `0x27` | `TIB_Unknown27[]` (struct array) |
+| `0x27` | `Timers` | `TIB_Unknown27[]` |
 
-## TIB_Unknown27 Properties
+## Timer Properties
 
-| Property | Hex | Type |
+| Token | Canonical property | Meaning |
 |---|---|---|
-| Int28 | `0x28` | int |
-| Int29 / ScheduleThreshold | `0x29` | int |
-| Int2A / EventId | `0x2A` | int |
-| Int2D / SchedulerRegistrationGate | `0x2D` | int |
+| `0x28` | `OnDurationMs` | On-phase duration |
+| `0x29` | `OffDurationMs` | Off-phase duration |
+| `0x2A` | `EventId` | EVB event ID dispatched by the timer; `-1` suppresses dispatch |
+| `0x2D` | `InitialDelayMs` | Delay before timer registration |
 
-`0x28` and `0x29` may be bare properties with no value, or may carry an explicit value introduced by inline sub-marker `0x2B`. `0x2B` is not a top-level property ID in TIB.
+Tokens `0x28` and `0x29` may be bare or carry a value. When token `0x2B` appears immediately beneath one of them, it marks that duration for runtime randomization and introduces the integer upper bound. `0x2B` is not an independent timer property.
 
-Installed corpus validation (`--timer-formats`, 2026-07-02): 14 `TIMER.TIB` files, 9 records, `explicit28=1`, `explicit29=3`.
+LibLR1 exposes the distinction through `HasOnDuration`, `HasOnDurationValue`, `RandomizeOnDuration`, and the corresponding off-duration properties. It preserves the original property order and bare/explicit shape.
 
-## Runtime Mapping
+The former `Unknown27`, `Entries`, `IntXX`, `ScheduleThreshold`, `EventIndex`, and `SchedulerRegistrationGate` views remain for source compatibility; the public compatibility aliases are marked `[Obsolete]`. Raw public storage fields remain only where replacing them would break binary compatibility.
 
-Live Ghidra trace of `lr_load_tib_texture_index` / `tib_init_entry` maps fields as:
+## Runtime Behavior
 
-| Property | Runtime offset | Notes |
-|---|---|---|
-| Int28 | `+0x10` | Stored directly and later used as one side of the alternating scheduler interval. If explicit marker `0x2B` sets flag bit `0x2`, the value is randomized before rescheduling. The actual in-game effect still depends on the event/action callback, so the raw name remains conservative. |
-| Int29 / ScheduleThreshold | `+0x14` | Passed into the initial runtime scheduler object as its threshold when `Int2D` is zero, and later used as the other side of the alternating scheduler interval. If explicit marker `0x2B` sets flag bit `0x4`, the file value is a random upper bound and the runtime stores a PRNG-derived threshold. |
-| Int2D / SchedulerRegistrationGate | `+0x18` | Initial delay/gate. If zero, `FUN_00446880` creates/registers a runtime scheduler object immediately using `ScheduleThreshold` after any randomization. If nonzero, `lr_race_tick` decrements the value by frame/race delta and registers the object with `Int28` after the countdown reaches zero. |
-| Int2A / EventId | `+0x20` | Stored directly. The scheduler callback passes it to the EVB event/action helpers; `-1` skips this dispatch. |
-
-`ScheduleThreshold`, `SchedulerRegistrationGate`, and `EventId` are non-breaking LibLR1 aliases for the raw `Int29`, `Int2D`, and `Int2A` fields. `Int28` remains raw because the trace proves scheduler interval behavior, not a final visual or gameplay-effect name.
-
-Runtime callback notes:
-
-- `FUN_00446c40`, called from `lr_race_tick`, decrements nonzero `SchedulerRegistrationGate` values and registers delayed entries when the countdown expires.
-- `FUN_00446710`, reached through the scheduler object vtable, alternates between the `Int28` and `ScheduleThreshold` intervals.
-- The callback calls `00443a80` / `00443cd0` with `EventId` when the value is not `-1`; those helpers scan EVB record arrays for matching ids and invoke the matching record action/clear paths.
+The timer alternates between the on and off durations. Randomized phases derive a fresh value from the stored upper bound. A nonzero initial delay counts down before registration; the callback then sends `EventId` through the EVB activation path.
 
 ## Read/Write Support
 
-Read/write. LibLR1 preserves original property order and round-trips all installed `TIMER.TIB` files byte-identically.
+The ten-corpus matrix discovered, parsed, wrote, and byte-identically reproduced 71 TIB files with zero failures. The matched executable demonstrates the reader and runtime semantics but contains no original TIB writer.
 
 ---
 

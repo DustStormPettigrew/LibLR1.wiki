@@ -18,6 +18,10 @@ Power brick placement on tracks. Two brick types: colored and white.
 
 The color is stored as the property byte itself — no data follows it.
 
+## Behavior Boundary
+
+PWB stores only powerup brick placement and color. It does not store powerup-level gameplay constants such as yellow magnet pull strength. The yellow level 3 magnet and `RACEC2R3\HAZARDS.HZB` UFO beam share the same visual family through `GAMEDATA\COMMON\POWERUP.WDB` assets such as `magnet`, `magring`, and `insd`, but those common assets do not expose the HZB UFO hazard triplet. Treat the shared behavior as conceptual/asset-level until a runtime power-up consumer exposes its own tuning fields.
+
 ## PWB_WhiteBrick Properties
 
 | Property | Hex | Type |

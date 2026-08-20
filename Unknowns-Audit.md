@@ -16,12 +16,13 @@ Separate fields into:
 
 This document is intended as the review/test handoff before renaming fields in `LibLR1`.
 
+Active visual/gameplay checks live in `_decompilation/LegoRacers_exe/analysis/visual_confirmation.md`. Parser-load/storage-only items with no isolated runtime consumer are parked in `_decompilation/LegoRacers_exe/analysis/ghidra-unconsumed.md` until a later Ghidra/debug pass validates a consumer.
+
 ## High-Level Summary
 
-- `RAB`, `BDB`, `FDB` renames are complete. `TDB` and `CPB` partially renamed. `DDB` has runtime-backed semantics for Stat1–4 and a conservative class/effect interpretation for `Unknown34`; Stat5–6 remain reserved/no-consumer fields.
-- `TRB` and `TIB` are structurally identified as trigger/timer data, but their inner fields still need behavioral mapping.
-- `EMB` is confirmed as a visual particle-emitter format and now has a dedicated wiki page. `EVB`, `MDB`, and remaining `MIB` flags still need focused empirical testing before deeper semantic renames.
-- `SKB` and billboard-related `WDB` fields are close to rename-ready.
+- Source-name reconciliation is complete for EMB, EVB, MIB top-level bindings, RRB top-level fields, SDB, SKB, TIB, and the matched TRB fields. Older public names remain deprecated compatibility views.
+- Residual fields are limited to genuinely unresolved nested semantics, including the RRB node tail, TRB `0x2C`–`0x2E`, selected MIB nested layout/text fields, and format-specific EVB payload details not named by matched source.
+- `MDB`, WDB visual-only flags, and the remaining menu rendering behaviors still need focused empirical work.
 
 ## Fields With Strong Rename Candidates
 
@@ -64,10 +65,7 @@ These require in-game testing or camera-rig correlation before rename.
 
 ### SKB
 
-Strong candidates:
-
-- top-level `UnknownFloat` now has non-breaking `HorizonOffset` alias; runtime loader stores token `0x2E` at sky-material state `+0xAC`
-- gradient `UnknownInt` remains unresolved
+**Renames completed from matched source:** `States`, `InitialState`, `HeightOffset`, `DurationMs`, `TopColor`, `MiddleColor`, and `BottomColor`. Earlier gradient/preferred/horizon/numbered-color names are deprecated compatibility members. No SKB field remains in the rename-ready queue.
 
 ### WDB
 
@@ -77,9 +75,10 @@ Billboard fields now have non-breaking aliases in `WDB_Billboard` while raw toke
 - `Unknown3A` -> `Width`
 - `Unknown3B` -> `Height`
 - `Unknown3C` -> `CullRadius`
+- `Unknown2B_A/B` -> extra int pair, still unresolved
 - `Unknown3E_A/B` -> extra int pair, still unresolved
 
-Installed-corpus check: 139 billboards across 10 WDB files; width/height/cull-radius values are non-zero on all installed billboards, cull radius ranges from 300 to 2000, and `PivotAxis` is `0,0,1` on 132 / 139 records with 7 records omitting token `0x38`.
+Installed-corpus check: 139 billboards across 10 WDB files; width/height/cull-radius values are non-zero on all installed billboards, cull radius ranges from 300 to 2000, and `PivotAxis` is `0,0,1` on 132 / 139 records with 7 records omitting token `0x38`. Billboard token `0x2B` has zero shipped non-zero uses; token `0x3E` has one shipped non-zero use: `GAMEDATA\RACEC0R3\MGMMN.WDB` billboard index `3`, values `(0, 1)`. The runtime reader stages both pairs as shorts in the billboard record, but the traced scene-object builder does not consume them, so no semantic alias is promoted. First-pass visual testing found no `0x3E` animation/state change on the driller / `LEGO0.BMP` billboard, and a synthetic `0x2B` first value away from `0` caused the fatal popup `Illegal mat assign reference`.
 
 Animated model:
 
@@ -89,29 +88,40 @@ Animated model:
 - other `0x35` values remain unnamed; installed corpus has 1026 WDB object records with only this one non-zero value.
 - Follow-up: token `0x35` needs a focused RE/debug pass before promoting value-specific editor behavior beyond the observed value `3` note.
 
+Resolved in the current audit:
+
+- WDB model reference `Unknown` floats now have non-breaking `ModelSwitchDistance` aliases on `WDB_Ref_GDB`, `WDB_Ref_GDB_ADB_SDB`, and `WDB_Ref_GDB_BDB`. Runtime post-load squares the file value, stores it in render-object switch threshold slots, and inserts alternate model references in sorted threshold order. Raw `Unknown` remains for compatibility; value-specific visual LOD policy is not inferred.
+
 Likely but not yet final:
 
-- `Unknown3E` on scene models -> region/visibility linkage payload
-- `Unknown3F` -> extra render/interaction float pair
-- `Unknown42` / `Unknown4C` -> object behavior flags
+- `Unknown3E` on scene models now has non-breaking `MaterialAnimationBindings` / `IndexMAB` / `AnimationIndex` / `MaterialIndex` / `MaterialTargetSlot` aliases. Runtime post-load code indexes the WDB MAB list and applies the selected MAB animation record to a material target. The raw fields remain for compatibility, and value-specific visual behavior is not inferred beyond the binding path.
+- `Unknown3F` on static and animated scene models now has non-breaking `TextureScrollRates` / `TextureScrollRateU` / `TextureScrollRateV` aliases. Runtime post-load stores the two floats as render-object U/V texture scroll rates, the update path accumulates them into U/V texture offsets, and the draw path uses non-zero offsets. The raw fields remain for compatibility, and value-specific material/effect behavior is not inferred.
+- `Unknown42` / `Unknown4C` -> object behavior/render flags. Runtime storage is known (`0x42` -> render-object flag bit `0x2`, `0x4C` -> flag bit `0x4`). Raw draw-dispatch evidence proves `0x4C` selects renderer slot `0xA4` instead of normal slot `0x94` when texture offsets are zero; only award `gold` and `silver` use it. `0x42` has 59 installed uses (`17` static, `28` animated, `14` BDB), but no final visual behavior name is proven. First-pass removal of a tested `k_42` token showed no visible difference, so the next useful work is a targeted bit `0x2` consumer trace.
+
+Visual-only WDB follow-up:
+
+- `Unknown42`: first-pass removal showed no visible difference on the tested target. Keep raw unless representative BDB/static/animated captures show object-local renderer-state changes or Ghidra isolates render-object flag bit `0x2`.
+- `Unknown4C`: toggle on `MENUDATA\C_AWARD1\1STPLACE.WDB` `gold` and `MENUDATA\C_AWARD2\TWO.WDB` `silver`; expected visible outcome is sheen/overlay/blending/sorting difference if live.
+- Billboard `Unknown3E_A/B`: first-pass removal/value edits on the shipped `(0,1)` billboard showed no visible animation/state change; keep raw as staged-only unless a later trace finds a consumer.
+- Billboard `Unknown2B_A/B`: first-pass synthetic edit showed the first value can trigger `Illegal mat assign reference`, while the second value had no obvious effect. Trace the material-assignment/reference path before naming.
 
 ## Formats Identified Structurally But Not Semantically
 
 ### TRB
 
-Resolved by corpus dump (275 records / 28 files) and Ghidra trace of `trb_load` / `trigger_base_record_read`. Canonical field semantics in [TRB-Format](TRB-Format.md):
+Resolved by corpus inspection and the matched `TriggerList::Load` / `ParseTrigger` source. Canonical field semantics are documented in [TRB Format](TRB-Format):
 
-- `Vec29` → `Position` (world-space trigger center)
-- `Float2A` → `Radius`
-- `String2D` → `Name` (dispatcher key; load-time resolved to index into table at game-state `+0xA8`)
-- `Int2E` → `UnusedInt2E` (dev-only; 1 / 275 records, NEWTRIG)
-- `Bool2F` and `Name` are mutually exclusive; together with `Int2B` they define three disjoint trigger classes (Ambient / Named / Anonymous-main). See [TRB-Format § Trigger Classes](TRB-Format.md#trigger-classes).
+- `0x29` → `Position`
+- `0x2A` → `Radius`
+- `0x2B` → `EventId`
+- `0x2F` → `MirrorRegistration`
+- `0x2D` remains `Name`, and `0x2E` remains `UnusedInt2E`, until stronger matched semantics are available.
 
 Open items:
 
-- `Int2B` consumer site at runtime (record offset `+0x04`). The corpus identifies it as a per-track, hand-assigned trigger ID, banded by class. Behavioral semantics require Ghidra trace.
-- Sibling format at `0x00446e80` — **resolved**: same TRB on-disk format, lighter runtime pipeline (0x3C-byte runtime record for ambient triggers, ENVIRON.TRB). See [TRB-Format § Runtime Layout](TRB-Format.md#runtime-layout).
-- `trb_load` (`0x00445b70`) decompilation. The shared base reader handles only `0x29` / `0x2A` / `0x2B` / `0x2F`; properties `0x2C` (UnusedFlag), `0x2D` (Name), and `0x2E` (UnusedInt2E) must be intercepted by `trb_load` before delegation. Decomp will confirm the dispatch shape and whether `0x2C` is actually handled or unsupported entirely.
+- Value-specific `EventId` behavior still requires correlation with the runtime event dispatcher; the matched name does not assign meanings to individual numbers.
+- Sibling format at `0x00446e80` — **resolved**: same TRB on-disk format, lighter runtime pipeline (0x3C-byte runtime record for ambient triggers, ENVIRON.TRB). See [TRB Format — Runtime Loading](TRB-Format#runtime-loading).
+- Tokens `0x2C` through `0x2E` remain conservative. `0x2C` is runtime-tolerated but unshipped; when present it changes the runtime trigger scheduler request selector from `4` to `6`.
 - Source of the runtime `LR_CheckpointTrigger[+0x20]` type field (0=exit, 1=start/finish, 2=intermediate). Not TRB, not CPB; construction site unidentified.
 
 ### TIB
@@ -122,69 +132,82 @@ Decoded shape (Ghidra, 2026-06-25):
 
 | Property | Hex | Type | Notes |
 |---|---|---|---|
-| Int28 | `0x28` | int | May appear with explicit value (preceded by `0x2B` sub-marker) or "bare" (use reader's default — `this_00[0xe]`, usually 0). Bare/explicit recorded in a presence bitmask (bit 1). |
-| Int29 / ScheduleThreshold | `0x29` | int | Same explicit/bare protocol as `0x28`, presence bit 2. The value is passed to the runtime scheduler object as its threshold. When explicit, the loaded value is interpreted as a **range upper bound** and randomized at load (`lr_process_renderer_00446590` applies a PRNG-table mod). |
-| Int2A / EventId | `0x2A` | int | Always explicit (direct `read_integral`); no sub-marker. Scheduler callback passes it to EVB event/action helpers when not `-1`. |
-| Int2D / SchedulerRegistrationGate | `0x2D` | int | Always explicit. When `0`, the record initializer calls `FUN_00446880(this, randomized_Int29)`, which registers a runtime scheduler object. When nonzero, `lr_race_tick` decrements it by delta and registers the scheduler object after the countdown expires. |
+| `OnDurationMs` | `0x28` | int | May be bare or use the `0x2B` randomization sub-marker. Gameplay testing in `RACEC2R1\TIMER.TIB` confirms that it changes cannon cadence. |
+| `OffDurationMs` | `0x29` | int | Same bare/randomized grammar as `OnDurationMs`; alternates with the on phase. |
+| `EventId` | `0x2A` | int | Always explicit. The callback passes it to EVB event helpers when not `-1`. |
+| `InitialDelayMs` | `0x2D` | int | Always explicit. Nonzero values count down before timer registration. |
 
 Runtime record size: 0x24 bytes (same as CPB). 3-bit presence bitmask (`uVar7`) stored at runtime `+0x1C` with bit 0 masked off (`& 0xfffffffe`).
 
-**LibLR1 parser/write-back status resolved 2026-07-02.** `TIB.cs` now treats `0x2B` as an inline explicit-value sub-marker under `0x28` / `0x29`, not as a standalone int property. Installed validation (`--timer-formats`) covers all 14 shipped `TIMER.TIB` files: 9 records, `explicit28=1`, `explicit29=3`, byte-identical write-back. `TIB_Unknown27` now exposes non-breaking `ScheduleThreshold`, `SchedulerRegistrationGate`, and `EventId` aliases for the runtime-backed `Int29`, `Int2D`, and `Int2A` behavior, while retaining the raw token fields.
+2026-07-07 Ghidra rename batch saved names for the scheduler helpers: `tib_tick_registration_gates` (`0x00446c40`), `tib_update_registration_gate` (`0x00446670`), `tib_scheduler_interval_callback` (`0x00446710`), and `tib_schedule_interval_callback` (`0x00446880`). The 2026-07-08 cleanup corrected the callback locals to `nextIntervalTicks` and `timerElapsedDeltaTicks`, named `g_random_table_cursor` (`0x004f1894`) and `g_random_u16_table_1024` (`0x004e78d8`), and verified the scheduler/vtable pointer label `PTR_tib_scheduler_interval_callback_004d7e20`.
+
+**LibLR1 parser and names resolved.** `TIB.cs` treats `0x2B` as an inline duration-randomization marker under `0x28` / `0x29`, not as a standalone property. `Timers`, `OnDurationMs`, `OffDurationMs`, `EventId`, and `InitialDelayMs` are canonical. The former `Unknown27`, `Entries`, `ScheduleThreshold`, `EventIndex`, and `SchedulerRegistrationGate` views are deprecated compatibility members.
 
 Open items:
 
-- Behavior-test `Int28` before applying a final semantic field rename. Current runtime trace proves alternating scheduler interval behavior for `Int28`, `ScheduleThreshold` scheduler behavior for `Int29`, delayed registration behavior for nonzero `SchedulerRegistrationGate`, and EVB dispatch-id behavior for `EventId`, but not final visual or in-game effect names for the timer as a whole.
+- `RACEC0R3\TIMER.TIB` has no explicit integer payload under token `0x28`; future fixtures must preserve the valid bare/randomized `0x2B` grammar.
 - Decompile `lr_reader_read_integral` (`0x00479220`) only if the shared helper's exact behavior is needed for naming or cross-format comparison; it no longer blocks LibLR1's TIB parser shape.
 - Mirror the corrected `0x2B` sub-marker handling into `tib.py` if the Python reference layer is updated.
 
 ### RRB
 
-Resolved aliases:
+Resolved from matched source:
 
-- `Unknown28` -> `InitialRotation`
-- `Unknown29` -> `InitialPosition`
+- `0x27` → `PathPoints`
+- `0x28` → `StartRotation`
+- `0x29` → `StartPosition`
+- `0x2A` → `LoopPosition`
+- `0x2B` → `LoopRotation`
+- `0x2C` → `LoopTime`
+- `0x2D` → `LoopPointIndex`
 
 Very likely:
 
 - `UnknownTiming` in each node -> pace / timing / speed byte
 
-Still unresolved:
+Still unresolved: node `Fract1`, `Fract2`, and `UnknownTiming`.
 
-- `Unknown2A`
-- `Unknown2B`
-- `Unknown2C`
-- node `Fract1`, `Fract2`
+Direct 2001 evidence uses `0x2D` to skip leading node records, so `FirstActiveNodeIndex` remains a verified version-specific interpretation beside the canonical 1999 `LoopPointIndex` name.
 
-`Unknown2D` now has non-breaking `FirstActiveNodeIndex` alias. Runtime `rrb_read_record_array` uses token `0x2D` to skip leading node records and compact the remaining records down; installed validation sees the value in range for all 208 shipped RRB files.
-
-`Unknown2A` / `Unknown2B` load a second vector/quaternion pair with the same mirror handling as initial position/rotation, but behavior names remain unresolved. `Unknown2C` is copied to runtime state `+0x40`; installed values are always multiples of 32, but the current Ghidra pass found no consumer.
+Former `Nodes`, `InitialXX`, and `UnknownXX` properties are deprecated compatibility members.
 
 ## Formats Needing Focused Testing
 
 ### EMB
 
-**Particle-emitter format confirmed.** Runtime tracing shows a 0x44-byte visual emitter record with texture lookup, color, scale, speed, lifetime, loop, range, direction, and spawn positions. The "emitter" terminology is visual particle-system terminology, not spatial audio.
+**Particle-emitter format reconciled from matched source.** Canonical properties are `EmitInterval`, `EmitChance`, `Origin`, `Points`, `StartSizeUp`, `StartSizeForward`, `MaterialAnimationItemIndex`, `ParticleLifeMs`, `DurationMs`, `SizeGrowthUp`, `SizeGrowthForward`, `Radius`, `MaterialName`, and `Priority`.
 
-Remaining caution:
-
-- `ParticleType` is still a small runtime enum without named values.
-- `Variant` is a raw file index that the engine resolves to a texture-variant pointer.
-- Visual testing is still useful for naming enum values, but the broad format semantics are no longer unknown.
+The former particle count/type, scale/speed, texture/color, and loop interpretations are deprecated compatibility names. Remaining work is visual characterization, not format grammar or field naming.
 
 ### EVB
 
-The format is structurally understood, but many flags are still opaque:
+The format grammar and all thirteen top-level families are reconciled from matched source: `PartAnimations`, `MaterialAnimations`, `Sounds`, `EventLinks`, `Particles`, `SkyStates`, `Timers`, `ColorTransforms`, `LapZones`, `NodeTransforms`, `ModelDistances`, `LookTargets`, and `ExternalForces`.
 
-- `EVB_Animation.HasUnknown41` and `EVB_SoundAction.HasUnknown41` now have non-breaking `UsesSecondaryResourceLookup` aliases. Runtime reader notes show token `0x41` selects the secondary resource/model lookup path for token `0x33`; installed coverage is 1 of 8 animation records and 7 of 7 sound-action records.
-- event flags: `Unknown2D`, `Unknown3F`, `Unknown40`, `Unknown54`
-- checkpoint flags: `Unknown50`, `Unknown3A`
-- AI path flags: `Unknown36`, `Unknown37`
-- trigger flag: `Unknown27`
-- animation payloads: `Unknown35`, `Unknown36`, `Unknown37`, `Unknown27_*`, `Unknown2D`
-- model flags: `Unknown3F`, `Unknown54`
-- effect flags: `Unknown45`, `Unknown46`
+- The older nine dictionary/type projections remain deprecated compatibility views because they can collapse duplicate event IDs.
+- Nested links enforce `0x27` plus exactly one start (`0x36`), active (`0x34`), or end (`0x37`) subtoken. Top-level uses of the same bytes remain family-specific.
+- Event-id activation/deactivation is now runtime-backed. `evb_activate_records_by_id`, `evb_deactivate_records_by_id`, `evb_switch_records_by_id`, and `evb_switch_spatial_records_by_id` scan record arrays by runtime id offset `+0x14`, call per-record activate/deactivate virtual slots, and propagate ids to HZB hazard objects. This supports event-id dispatch wording, not value-specific gameplay names.
+- Parser/factory classification is parse-time only. EVB being a direct-switch/archetype-A loader does not mean runtime records are plain structs; event-id activation/deactivation still uses per-record virtual slots.
+Residual member names within source-shaped resource records should change only when matched declarations or isolated runtime behavior justify them. Systematic test-track toggles remain useful for value-level effects, not for replacing the source family model.
 
-These are good candidates for systematic test-track toggles.
+### HZB
+
+The format is an object-factory hazard list. Current semantic anchors:
+
+- Resource-string-backed roles remain the strongest names: pillar objects (`piltop`/`pilcol`), sphinx blowup (`sphinx`/`blowup`), ghost trail (`ghostly`/`gtrail`), lava bubble (`mmlavbl`), Mars Mission code objects (`mmcode1`-`mmcode3`), default display particle (`dp_def`), cannon (`cannonb`), and water zone setup.
+- Content taxonomy note: with the exceptions of secret-passage doors and literal blocking hazards, shipped active hazards appear to be derivatives of player power-up behaviors/effects. This should guide HZB-vs-power-up cross-checks, but it is not sufficient by itself to rename fields without runtime consumer, editor-visible, or visual/gameplay evidence.
+- Gameplay testing in `RACEC0R3\HAZARDS.HZB` adds behavior evidence for three token roles: removing `0x2C` disables the lava bubble spinout hazard effect, removing `0x2D` disables the coded door/control-panel behavior, and removing `0x2E` disables the shield-accessible secret passage.
+- Gameplay testing in `RACEC2R2\HAZARDS.HZB` (Adventure Temple Trail) and `RACEC2R3\HAZARDS.HZB` (Alien Rally Asteroid) adds behavior evidence for hazard roles: token `0x40` is the lightning tower, token `0x48` is the UFO beam pull hazard, token `0x3F` is the yellow level 4 mummy hazard, and token `0x3E` covers Adventure Temple Trail stone rollers whose first float is timing offset and whose remaining floats are blocking-barrier extents.
+- For token `0x40`, token `0x46` is cycle duration in milliseconds and token `0x47` maps to travel radians, vertical variance, and downward tilt. Optional token `0x37` is the emitter position when present; the `RACEC2R2` variant instead uses model/anchor data (`arktp`) and still leaves token `0x3B` as a conservative checkpoint/order/anchor field.
+- Parser/factory cross-check confirms HZB objects are polymorphic loaded objects. Nested `0x3B` for token `0x40` and token `0x48` should be traced inside those specific subclass virtual-load slots (`+0x10`), not the generic HZB reader.
+- For token `0x48`, Ghidra confirms the first `0x42` float is stored at runtime field `+0x50` and multiplied into the UFO beam pull vector. The second and third floats are consumed as an activation window at runtime fields `+0x48` and `+0x4C`, but the exact coordinate basis/order remains unresolved.
+- Event-id propagation is runtime-backed. `hzb_activate_objects_by_event_id`, `hzb_deactivate_objects_by_event_id`, and `hzb_switch_objects_by_event_id` walk the HZB object array, compare each object's event id at runtime offset `+0x08`, and call per-object virtual slots `+0x28` / `+0x2C`.
+- The contextual helper `hzb_switch_objects_by_event_id_with_context` also checks object state through virtual slot `+0x20` and forwards transformed context vectors.
+
+Still unresolved:
+
+- Structural-only tokens `0x2A`, `0x2F`, `0x32`, `0x34`, `0x36`, `0x43`, and `0x49` need per-object virtual-method tracing or visual/gameplay confirmation before stronger names.
+- Residual fields inside confirmed Adventure Temple Trail / Alien Rally Asteroid hazards remain conservative: token `0x40` `0x3B` checkpoint/order/anchor behavior, token `0x48` `0x3B` order/anchor behavior, and the exact axis/order for token `0x48` second/third floats.
+- Event-id activation proves linkage to EVB, but not final visual or gameplay behavior for each hazard token.
 
 ### MDB
 
@@ -197,20 +220,58 @@ Unknown flags and ints likely map to render-state behavior:
 - blend state
 - texture filtering or wrap mode variants
 
-Needs isolated material tests on known opaque, alpha, and billboard meshes.
+Needs isolated material tests on known opaque, alpha, beam/emitter, and billboard meshes.
 
-Runtime shape notes: `Property2F` is a nested subtype selector (`0x30`/`0x36` bare; `0x31`-`0x35`/`0x37` with byte-narrowed integral payload), and `Property38` carries two subtype bytes. Installed validation sees 2,971 bare flag tokens, 45 `Property38` records, 149 `Alpha` records, and no shipped `Property2F` records across 2,420 materials.
+Runtime shape notes: `Property2F` is a nested subtype selector (`0x30`/`0x36` bare; `0x31`-`0x35`/`0x37` with byte-narrowed integral payload), and `Property38` carries two subtype bytes. The shared material commit helper copies compact MDB state into a runtime material object: texture pointer, flag word, ambient/diffuse colors, and four byte render-state selectors. It also rewrites alpha-related selectors when texture flag bit `0x20` and renderer-context flags `0x80`/`0x100` are active. Installed validation sees 2,971 bare flag tokens, 45 `Property38` records, 149 `Alpha` records, and no shipped `Property2F` records across 2,420 materials. Shipped bare flags are currently limited to `0x2A`, `0x2B`, `0x2D`, `0x2E`, `0x45`, and `0x4A`; other LibLR1-supported MDB booleans should remain compatibility/advanced fields until native evidence or a fixture proves them.
+
+Active MDB unknown/render-state tokens after the visual cross-walk are `0x2B`, `0x2D`, `0x2E`, `0x38`, `0x3A`, `0x3F`, `0x41`, `0x45`, `0x47`-`0x50`, plus shipped raw flag `0x4A`. Token `0x46` is not part of this unknown set; Binary Editor and LibLR1 already identify it as material `Alpha` / transparency value (`0`-`255`), though exact visual direction can still depend on texture/render context.
+
+`Property38` shipped pairs are `0x3F,0x3A` and `0x3F,0x41`. Samples are beam/turbo/emitter materials. First-pass visual testing found no obvious effect when removing the block; changing the second value to `0x3A` or changing the first value away from `0x3F` caused a performance hit without isolating a visible magbeam change. Treat "Blend Mode" as a render-state hypothesis and trace renderer consumers before naming.
+
+### TMB
+
+Runtime contact tracing confirms one semantic alias and one conservative flag alias:
+
+- `0x2A` / `ContactEventId`: copied from the attached TMB material record during material contact and passed to EVB-style activation/clear helpers.
+- `0x38` / `HasProjectilePassThroughFlag`: consumed by the projectile/world collision query as static projectile transparency / pass-through. This does not make the material nonblocking for racers by itself.
+- `0x39` / `HasContactStateFlag`: checked by the same contact dispatcher, which copies a vehicle state byte when present. The final gameplay meaning remains unresolved.
+
+Installed validation sees 14 TMB files, 46 `ContactEventId` properties, 49 `HasProjectilePassThroughFlag` properties, and one `HasContactStateFlag` property (`GAMEDATA\TEST\TEST.TMB::exit`). Gameplay/material review now backs several material-name roles: `startfin` is the normal start/finish contact material, `RACEC0R0` `rkstan` is that course's equivalent, `in` / `out` are checkpoints, `RACEC0R3` `mmcolas1`-`mmcolas6` are shield-effect contacts with ids `70`-`75`, `go_thru` is the static projectile pass-through material, and `RACEC0R1` `shootme` plus `RACEC2R3` `doorcol` are generic HZB `0x34` single-hit destructibles keyed by TMB `0x2B`. `RACEC0R0` `good` / `bad` use ids `150` / `151` and cross-reference checkpoint geometry, but their exact event behavior remains unresolved. Other TMB properties remain token-shaped. Vectors `0x2C` and `0x2D` are Y-mirrored by the native loader when the mirrored-load flag is set, but no final gameplay name is proven yet. Gameplay tests should target unresolved contact ids first, then water/ice/sand physics/effect parameters.
 
 ### MIB
 
-Likely interpretations:
+Current evidence:
 
-- `0x33` often behaves like text max length
-- scene `0x2E` is likely a transform matrix payload
-- item positioning `0x32` is probably layout/z-order/anchor behavior
-- text-button/input `0x2B` arrays likely encode control state or navigation behavior
+- Top-level bindings are reconciled to the matched `MenuBindingToken` names: `RegionBindings`, `ImageBindings`, `TextLabelBindings`, `FrameBindings`, `ButtonBindings`, `MultiStateBindings`, `HotspotBindings`, `SelectorBindings`, `ModelCarouselBindings`, `CompositeBindings`, `SceneBindings`, `TextFieldBindings`, `SceneRefBindings`, and derived-parser `TextButtonBindings`.
+- Token `0x3C` now has a source-shaped multi-state parser: up to three six-image layers, six fonts, six state colors, and five sound IDs. Reads preserve extra layers for inspection; writes reject more than the native three-layer capacity.
+- Older `ItemsXX` and informal semantic section properties are deprecated compatibility views.
+- Runtime reader tracing now names the shared menu helpers and MIB item/section readers. `0x2F` is a four-int rectangle, `0x2E` is a nine-float scene transform payload, and layout token `0x32` sets a low runtime flag bit on the loaded layout record.
+- Runtime-populated references remain valid unresolved slots: `DRVRLICE.MIB: cam`, `EDITDRVR.MIB: cbset`, `GARAGE.MIB: racer`, `MAINMENU.MIB: tt`, and `PICKRCR.MIB: racer`.
+- Installed corpus has both `0x43` and `0x46` records. Matched source identifies them as distinct text-field and text-button bindings; visual testing also confirms the `0x46` records are live menu items.
+- Visual testing found no noticeable menu behavior change from removing or editing layout token `0x32` in the tested path.
+- Visual testing confirms `0x43` is the selectable driver-license field with distinct font behavior.
 
-Still needs menu-level testing before rename.
+Still needs menu-level testing before rename:
+
+- layout token `0x32`: visibility, enablement, focus, z-order, or anchoring behavior. First-pass testing found no visible change in the tested path, so this needs targeted trace rather than a name.
+- text-button metrics/state fields such as `Unknown_2B`, `Unknown_32`, and `Unknown_33`
+- text clipping, input length, focus behavior, navigation behavior, and item stacking/anchoring
+
+### MSB
+
+Current evidence:
+
+- Runtime reader tracing names the shared MSB dispatch, layout record reader, style reference lookup, and many record/section readers.
+- The menu-object virtual token handler at `004529c0` (`+0x14`) routes ordinary style sections to `0048c540`, and special-cases top-level `0x3E` button records to `00452b90` / per-record body reader `004529e0`.
+- Installed corpus has `Images=38`, `Icons=5`, `Scenes=2`, `PieceSets=2`, `PartContainers=5`, `TextEdits=1`, `TextStyles=5`, `ImageBoxes=3`, `Buttons=5`, and `Sliders=2`.
+- `0x36` IconGroups are native-supported and synthetically validated but still have zero shipped uses, so they remain dormant.
+- Text-style `0x2E` / `0x2F` are now load/storage bounded through `004529c0` -> `0048c540` -> `0048c670`, but their visible draw consumer is still pending.
+
+Still needs menu-level testing before rename:
+
+- text style alignment/parameter draw behavior
+- shared layout dimensions, offsets, scale, and color behavior
+- button style records in `GSTYLES.MSB`
 
 ### DDB
 
@@ -244,7 +305,7 @@ Likely:
 
 Follow-up:
 
-- Directional light `Unknown3C` is a two-int token `0x3C` payload. Installed corpus has 3 uses across 37 directional lights, all `2,4`.
+- Directional light `Unknown3C` is a two-int token `0x3C` payload. Installed corpus has 3 uses across 37 directional lights, all `2,4`. The actual fixture is `MENUDATA\CIRCUIT7\FR.CDB`, cutscene `FR`, three colliding `Direct0` directional-light entries with `Unknown3C=(2,4)`.
 - Runtime RE traces the payload being stored and a presence bit being set, but current evidence does not prove the visual effect name. Do not expose active strobe/blink editor behavior until a focused RE/debug session or fixture proves the effect.
 - `Unknown36` -> repeated 5-int model payload, still unresolved
 
@@ -256,6 +317,20 @@ Likely:
 - `Unknown33`
 
 are chassis behavior/config ints, not arbitrary values.
+
+2026-07-08 Ghidra note: `cmb_read_part_name_slots` now has saved parameter names (`reader`, `chassisIndex`, `slotSetIndex`). The pass did not find consumers for `Unknown32` / `Unknown33`; shipped values remain zero. First-pass visual/gameplay testing found no noticeable effect from changing or removing `Unknown32`; `Unknown33` is still untested, so both stay raw pending a nonzero sample or runtime consumer.
+
+### GCB
+
+2026-07-08 Ghidra rename batch saved structural helper names for the compact geometry path:
+
+- `gcb_construct_compact_vertex_table` (`0x004b8040`)
+- `gcb_read_compact_vertex_table` (`0x004b80d0`)
+- `gcb_read_model_set_dictionary` (`0x004a8c70`)
+- `gcb_read_model_set_record` (`0x004b8a60`)
+- `gcb_read_model_record` (`0x004b8d90`)
+
+This proves GCB compact vertex records are 0x0e-byte entries and that model-set token `0x2D` is stored at model-set offset `+0x08`. First-pass visual testing changed `helmet2` from `0.015625` to `0.02` without an obvious driver builder/editor change. It does not prove coordinate basis, scale, byte-attribute roles, or the model-set float's visual behavior, so `GCB_Vertex.a`-`h` and `GCB_ModelSet.Unknown2D` remain raw.
 
 ### CPB
 
@@ -282,7 +357,7 @@ Likely:
 
 Likely:
 
-- `Unknown2A` and `Unknown2B` are ghost/session metadata, not path geometry
+- `Unknown2A` and `Unknown2B` are ghost/session metadata, not path geometry. Cross-reference with RRB `0x2A` / `0x2B` and path playback setup before naming.
 
 ### PCB
 
@@ -299,19 +374,14 @@ Review first, then rename in `LibLR1` once approved:
 - ~~`BDB`~~ — **done** (Tree, VisibleRegions, node fields)
 - ~~`RAB`~~ — **done** (`7945ee4`)
 - ~~`FDB`~~ — **done** (Spacing)
-- `SKB`
-- billboard-related `WDB` fields
+- ~~`EMB`, `EVB`, `MIB` top level, `RRB`, `SDB`, `SKB`, `TIB`, `TRB` matched fields~~ — **done** in the source-reconciliation pass
+- WDB visual-only leftovers: `Unknown42`, `Unknown4C`, billboard `Unknown2B_A/B`, billboard `Unknown3E_A/B`
 
 ### 2. Corpus Dump Pass
 
 Add or run tooling that prints unknown-field values across the install corpus for:
 
-- `EMB`
-- `EVB`
 - `MDB`
-- `MIB`
-- `TRB`
-- `TIB`
 - `DDB`
 
 Record:
@@ -324,9 +394,6 @@ Record:
 
 Use `GAMEDATA\TEST` or another minimal track and change one field at a time for:
 
-- `TRB`
-- `TIB`
-- `EVB`
 - `RRB`
 - `GHB`
 - `DDB`
@@ -347,7 +414,6 @@ Use isolated objects/materials to toggle:
 - `MDB`
 - `GDB` meta extras
 - `WDB` behavior flags
-- `EMB`
 
 Observe:
 
@@ -376,15 +442,6 @@ Create variants toggling `0x62`, `0x63`, and `0x64` independently to determine:
 
 - which bit is the actual fade-in behavior
 - which bit is the required auxiliary fade flag
-
-### TRB / TIB
-
-Dump raw entries and correlate with:
-
-- trigger locations
-- trigger radii
-- timer UI behavior
-- scripted event timing
 
 ### MDB
 
@@ -422,9 +479,4 @@ The previously noted BDB parser bug (`BDB_Unknown28.Read` assigning `val.d` twic
 
 ## Recommended Next Step
 
-After review:
-
-1. confirm which Binary Editor-labeled fields you want promoted into `LibLR1`
-2. patch the concrete parser bug in `BDB`
-3. rename high-confidence fields in small batches
-4. leave the behavior-sensitive formats for targeted testing first
+The source-backed rename queue is complete. Next work should target only the residual fields listed above, using matched declarations first and isolated runtime or visual evidence where the source does not name a behavior. Editor migrations should consume the canonical properties while treating the obsolete names as a temporary downstream bridge.

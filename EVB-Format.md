@@ -1,52 +1,55 @@
-# EVB Format
+# EVB — Race Event Table
 
-EVB is the track event script format referenced by `RAB.EventScriptFile`. Files use the normal tokenized binary encoding and contain counted keyed record sections.
-
-## Installed Coverage
-
-The installed corpus has 14 `EVENT.EVB` files. Focused LibLR1 validation loads and byte-identically no-change round-trips all 14 and covers 352 records across the modeled shipped sections. Token `0x41` secondary-resource lookup coverage is 1 animation record and 7 sound-action records.
+EVB is the race event-resource table referenced by `RAB.EventScriptFile`. The matched 1999 loader defines thirteen independent resource families. LibLR1 models each as an ordered list because event IDs may be duplicated.
 
 ## Top-Level Sections
 
-| Token | LibLR1 property | Native reader | Notes |
-|---|---|---|---|
-| `0x28` | `Animations` | `evb_read_animations` | Link records with model/resource refs and flags |
-| `0x2A` | `Events` | `evb_read_events` | Transform/event records with optional position, model, floats, flags |
-| `0x3D` | `Models` | `evb_read_models` | Transform/name records with optional vector and six-float transform |
-| `0x42` | `Effects` | `evb_read_effects` | Name, value, and flags |
-| `0x4B` | `Triggers` | `evb_read_triggers` | Type, duration, target |
-| `0x4D` | `Checkpoints` | `evb_read_checkpoints` | Start/end integer groups and flags |
-| `0x51` | `AIPaths` | `evb_read_ai_paths` | Small mode selected by token `0x36` or `0x37` |
-| `0x52` | `Actions` | `evb_read_actions` | Model and collision/action refs |
-| `0x53` | `SoundActions` | `evb_read_sound_actions` | Model refs and secondary-resource flag |
+| Token | Canonical LibLR1 property | Record type |
+|---|---|---|
+| `0x28` | `PartAnimations` | `EVB_PartAnimationResource` |
+| `0x29` | `MaterialAnimations` | `EVB_MaterialAnimationResource` |
+| `0x2A` | `Sounds` | `EVB_SoundResource` |
+| `0x39` | `EventLinks` | `EVB_EventLink` |
+| `0x3D` | `Particles` | `EVB_ParticleResource` |
+| `0x42` | `SkyStates` | `EVB_SkyStateResource` |
+| `0x4B` | `Timers` | `EVB_TimerResource` |
+| `0x4D` | `ColorTransforms` | `EVB_ColorTransformResource` |
+| `0x51` | `LapZones` | `EVB_LapZoneResource` |
+| `0x52` | `NodeTransforms` | `EVB_NodeTransformResource` |
+| `0x53` | `ModelDistances` | `EVB_ModelDistanceResource` |
+| `0x55` | `LookTargets` | `EVB_LookTargetResource` |
+| `0x59` | `ExternalForces` | `EVB_ExternalForceResource` |
 
-Ghidra also shows native readers for top-level tokens `0x29`, `0x39`, `0x55`, and `0x59`. These are kept as native-mapped semantics for now because the installed corpus covered by LibLR1 does not require them.
+Each section is counted and each record begins with token `0x27` plus its integer event ID. The same ID can occur more than once, so dictionary key uniqueness is not part of the file grammar.
 
-## Resource Lookup Flags
+## State-Link Grammar
 
-Token `0x41` is exposed through non-breaking `UsesSecondaryResourceLookup` aliases on `EVB_Animation` and `EVB_SoundAction`, while the raw `HasUnknown41` fields remain available. Runtime evidence from `evb_read_animations` and `evb_read_sound_actions` shows this token selecting the secondary resource/model lookup path for token `0x33` references.
+Several resource bodies contain nested event links. Inside that context, token `0x27` introduces one link and must be followed by exactly one state subtoken:
 
-Installed coverage:
+| State token | Meaning |
+|---|---|
+| `0x36` | start |
+| `0x34` | active |
+| `0x37` | end |
 
-- `EVB_Animation`: 1 of 8 animation records uses `0x41` (`GAMEDATA\RACEC0R3\EVENT.EVB`, id 19, model `lftdor1`).
-- `EVB_SoundAction`: 7 of 7 sound-action records use `0x41` (`mmlaser1`-`mmlaser6` in `RACEC0R3`, and `beamdumy` in `RACEC2R3`).
+Those bytes also have family-specific meanings at other grammar levels. They are not global property names. LibLR1 enforces the subtoken dependency and rejects invalid edited combinations.
 
-## Record Wrapper
+Marker `0x3C` means `TriggerOnEnd` only in resource families whose matched parser accepts it. Other family-specific flags and payloads remain attached to their source-shaped record classes rather than being flattened into a generic event record.
 
-Each modeled section is a counted dictionary:
+## Mirroring
 
-1. Section token
-2. `[` count `]`
-3. `{`
-4. Repeated records:
-   - token `0x27`
-   - integer record id
-   - optional marker such as `0x3C`
-   - `{ ... }` record body
-5. `}`
+Mirroring is a runtime load parameter. It transforms selected coordinates while the game constructs runtime objects; it does not alter the EVB bytes. LibLR1 therefore preserves raw file coordinates.
 
-LibLR1 preserves record ids as dictionary keys and stores the record body in the matching section class.
+## Compatibility Names
+
+The older `Animations`, `Events`, `Models`, `Effects`, `Triggers`, `Checkpoints`, `AIPaths`, `Actions`, and `SoundActions` dictionary views were speculative cross-family interpretations. They remain as `[Obsolete]` compatibility projections for downstream code, but they can collapse duplicate event IDs and should not be used for new editing work.
 
 ## Read/Write Support
 
-Installed-corpus no-change round-trip is byte-identical for all 14 shipped `.EVB` files. LibLR1 preserves original bytes for unchanged path-loaded files and falls back to the semantic writer when event records are modified.
+LibLR1 reads and writes all thirteen source-shaped families, preserves record order and duplicate IDs, and uses a read-tolerant/write-strict grammar. Unknown-bearing documents remain inspectable but cannot be written until the unknown token is removed or modeled.
+
+The ten-corpus matrix discovered, parsed, and wrote 71 EVB files. All 71 were byte-identical and model-equivalent with zero failures. The corpora exercise nine families; complete synthetic records cover `MaterialAnimations`, `EventLinks`, `LookTargets`, and `ExternalForces`.
+
+---
+
+*[Back to Home](Home)*

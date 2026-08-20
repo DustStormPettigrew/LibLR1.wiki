@@ -1,47 +1,45 @@
 # EMB — Particle Emitter List
 
-EMB is the visual particle emitter format referenced by `RAB.EmitterFiles`. It uses the normal tokenized binary encoding and stores named emitter configurations.
-
-The "emitter" name here is visual particle-system terminology. Ghidra evidence shows texture lookup, color, scale, speed, lifetime, range, direction, and spawn positions; it is not a spatial audio format.
+EMB is the visual particle-emitter format referenced by `RAB.EmitterFiles`. Its token names and runtime meanings below come from the matched 1999 `CutsceneAnimation::Emitter` loader and particle-system consumers.
 
 ## Top-Level Block
 
-| Block ID | Hex | Type | Field |
+| Token | LibLR1 property | Type |
+|---|---|---|
+| `0x27` | `Emitters` | `Dictionary<string, EMB_Emitter>` |
+
+Emitter and material names are limited to eight characters by the matched loader. LibLR1 enforces that native limit on edited output.
+
+## Emitter Properties
+
+| Token | Canonical property | Type | Runtime effect |
 |---|---|---|---|
-| Emitters | `0x27` | `Dict<string, EMB_Emitter>` | `Emitters` |
+| `0x28` | `EmitInterval` | float | Frequency value; the runtime interval is `1000 / value` milliseconds. |
+| `0x29` | `EmitChance` | float | Inverted rejection threshold. A particle emits when the random byte is at least `value * 256`, so larger values emit less often. |
+| `0x2A` | `Origin` | `LRVector3` | Emitter-local origin. |
+| `0x2B` | `Points` | `LRVector3[]` | Control or emission points consumed by the source vector interpolation path. |
+| `0x2C` | `StartSizeUp` | float | Initial quad size on the particle's up axis. |
+| `0x2D` | `StartSizeForward` | float | Initial quad size on its forward axis. |
+| `0x2E` | `MaterialAnimationItemIndex` | int | Item selected from the material animation. |
+| `0x2F` | `ParticleLifeMs` | int | Individual particle lifetime in milliseconds. |
+| `0x30` | `DurationMs` | int | Emitter lifetime; `-1` is persistent. |
+| `0x31` | `SizeGrowthUp` | float | Up-axis size change over normalized particle lifetime. |
+| `0x32` | `SizeGrowthForward` | float | Forward-axis size change over normalized particle lifetime. |
+| `0x33` | `Radius` | float | Particle-system draw-distance culling radius, not spawn spread. |
+| `0x34` | `MaterialName` | string | Material used to draw emitted quads. |
+| `0x35` | `Priority` | int | Particle-pool replacement priority; a new system replaces an occupied slot only when its priority is strictly higher. |
 
-Emitter names are copied by the engine with an 8-character limit before insertion into the runtime hash table. Longer keys should be treated cautiously even if LibLR1 preserves the source string.
+`StartSizeUp` and `StartSizeForward` are the two dimensions of the camera-facing particle quad. The matching growth values are applied across normalized lifetime, allowing the axes to widen or lengthen independently.
 
-## EMB_Emitter Properties
+## Compatibility Names
 
-| Property | Hex | Field | Type | Runtime note |
-|---|---|---|---|---|
-| ParticleCount | `0x28` | `ParticleCount` | float | Engine converts with `__ftol` and stores as `int32` at emitter `+0x14` |
-| ParticleType | `0x29` | `ParticleType` | float | Engine converts to a single byte at emitter `+0x18`; likely small mode enum |
-| Direction | `0x2A` | `Direction` | `LRVector3` | Emission direction |
-| Positions | `0x2B` | `Positions` | `LRVector3[]` | Spawn point array |
-| ScaleMin | `0x2C` | `ScaleMin` | float | Minimum particle scale |
-| ScaleMax | `0x2D` | `ScaleMax` | float | Maximum particle scale |
-| Variant | `0x2E` | `HasVariant`, `Variant` | int | Runtime resolves index to texture-variant pointer |
-| Lifetime | `0x2F` | `Lifetime` | int | Particle lifetime in ticks |
-| Loop | `0x30` | `Loop` | int | Default is `-1` / `0xFFFFFFFF`, meaning no explicit finite loop count |
-| SpeedMin | `0x31` | `SpeedMin` | float | Minimum particle speed |
-| SpeedMax | `0x32` | `SpeedMax` | float | Maximum particle speed |
-| Range | `0x33` | `Range` | float | Spawn/emission spread, not audio attenuation |
-| Texture | `0x34` | `Texture` | string | Resolved through texture lookup at runtime |
-| Color | `0x35` | `HasColor`, `Color` | int | Engine narrows to one byte |
-
-## Runtime Layout Notes
-
-The native emitter record is 0x44 bytes. The outer EMB block allocates one emitter array and supporting particle/texture buffers. The cinema/event path can also load EMB blocks through the CEB loader, but the record layout is the same.
-
-`Variant` is stored as an index in the file. The game resolves it to a pointer into a texture variant table at load time. LibLR1 correctly preserves the raw index.
+The earlier API interpreted these tokens speculatively as particle count/type, direction/positions, scale ranges, speed ranges, texture, color, and loop count. Those properties remain available for downstream source compatibility but are marked `[Obsolete]`; new code should use the canonical names above. The aliases do not describe the matched runtime behavior.
 
 ## Read/Write Support
 
-Full installed-corpus no-change round-trip. Validation covers 17 shipped `.EMB` files and 50 emitter entries.
+LibLR1 preserves sparse-property presence and original property order. An unchanged path-loaded file is reproduced byte-identically; an edited file is written from the canonical semantic model. Runtime helper properties expose the converted interval, chance threshold, approximate emission probability, and byte-sized priority.
 
-LibLR1 preserves the original bytes for unchanged path-loaded files and falls back to semantic writing when emitter fields are modified.
+The ten-corpus reconciliation matrix discovered, parsed, and wrote 90 EMB files. All 90 were byte-identical and model-equivalent, with zero failures. Every matched property branch also has synthetic coverage.
 
 ---
 

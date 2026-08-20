@@ -45,6 +45,8 @@ Wheel model sub-properties:
 | `0x37` | RearRight |
 | `0x38` | Spare |
 
+Ghidra note: `cmb_read_part_name_slots` reads the wheel/part-name slot subrecord with parameter names `reader`, `chassisIndex`, and `slotSetIndex`. This clarifies the slot-table mechanics but does not change the semantics of `Unknown32` or `Unknown33`.
+
 No numeric LRS `SetTag` byte was observed in either CHASSIS.CMB file. The file resolves chassis tag to brick-set string only.
 
 ## Chassis To Brick Set
@@ -140,7 +142,7 @@ An external racer editor still needs another source for per-chassis layer-0 atta
 | Issue | What would close it |
 |---|---|
 | Chassis foundation-grid source | Locate the runtime data that maps chassis surfaces to valid layer-0 brick placements |
-| `0x32` / `0x33` semantics | Find samples with non-zero values or correlate with engine reads |
+| `0x32` / `0x33` semantics | First-pass visual/gameplay testing found no noticeable effect from changing or removing `0x32`; `0x33` remains untested. Find samples with non-zero values or correlate with engine reads before naming either field. |
 | Hidden chassis use | Determine where non-QBUILD COMMON chassis such as `achas0`, `apchas0`, `bhchas0`, `bkchas0`, `ccchas0`, `gbchas0`, `nhchas0`, `phchas0`, `rhchas0`, `rkchas0`, `sbchas0`, and `tcchas0` are referenced |
 
 ## Read/Write Support

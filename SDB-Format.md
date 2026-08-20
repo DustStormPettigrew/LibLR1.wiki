@@ -1,24 +1,26 @@
-# SDB — Skeleton Structure
+# SDB — Scene Node Hierarchy
 
-Bone hierarchy definitions for animated models.
+SDB stores named scene nodes used by animated models. The matched `GolSceneNode` loader identifies these as nodes rather than a skeleton-only bone abstraction.
 
-## Top-Level Block
+## Grammar
 
-| Block ID | Hex | Type |
+| Token | Canonical LibLR1 property | Type |
 |---|---|---|
-| Bones | `0x27` | `Dict<string, SDB_Bone>` |
+| `0x27` | `Nodes` | `Dictionary<string, SDB_Bone>` |
 
-## SDB_Bone Properties
+Each node body may contain:
 
-| Property | Hex | Type | Description |
+| Token | Canonical property | Type | Meaning |
 |---|---|---|---|
-| Position | `0x28` | LRVector3 | Bone position offset |
-| Matrix | `0x29` | LRQuaternion | Bone rotation/transform |
-| Parent | `0x2A` | string | Parent bone name (optional — root bones have no parent) |
+| `0x28` | `Position` | `LRVector3` | Node position |
+| `0x29` | `Rotation` | `LRQuaternion` | Node quaternion rotation |
+| `0x2A` | `ParentNodeName` | string | Optional parent-node lookup name; absence denotes a root |
+
+`HasParentNode` exposes explicit parent presence. The older `Bones`, `Transform`, `HasParent`, and `ParentBone` names remain available but are marked `[Obsolete]` for downstream migration.
 
 ## Read/Write Support
 
-Read/write support is byte-identical for all 417 installed `.SDB` fixtures, covering 2010 bones. The writer preserves the shipped compact struct definitions for position and quaternion payloads.
+LibLR1 preserves the compact vector/quaternion shapes used by shipped files. The ten-corpus matrix discovered, parsed, wrote, and byte-identically reproduced 2,223 SDB files with zero failures. The matched executable has no SDB writer, and native edited-name limits remain an evidence gap.
 
 ---
 

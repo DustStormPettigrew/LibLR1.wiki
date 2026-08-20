@@ -6,6 +6,8 @@ File extensions used by LEGO Racers binary formats and the RAB loading conventio
 
 RAB string references use a "source/header" extension rather than the on-disk compiled extension. The pattern is consistent: the source extension ends in a letter other than `B`, and the compiled on-disk file ends in `B`.
 
+In the `*F` / `*B` shorthand, `*F` is the human-readable text source form emitted by the dormant text writer, while `*B` is the offline-compiled binary consumed by the reader. See [Token Reader Architecture](Token-Reader-Architecture).
+
 | Source/Logical Ext | On-Disk Binary Ext | Format Class | Notes |
 |---|---|---|---|
 | `.wdf` | `.WDB` | `WDB` | World / scene data |
@@ -32,6 +34,8 @@ Some RAB string refs carry no extension at all (e.g. `collide`, `chckpt00`, `gen
 The powerup files use the same `*F` / `*B` split for `.pwf` → `.PWB` and `.maf` → `.MAB`, extending the pattern to all format families.
 
 ## Extensions by Category
+
+The counts below describe one logical install inventory used during the earlier extension survey. They are not version labels and should not be summed as the current multi-corpus matrix. The repository reconciliation artifacts identify each corpus separately and report every discovered file outcome.
 
 ### In install, with LibLR1 class
 

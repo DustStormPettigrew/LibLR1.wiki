@@ -48,8 +48,9 @@ The game expands `DirectoryRecord` into a 36-byte runtime folder entry with a `s
 ## Name and Path Rules
 
 - A file or directory component is at most 12 ASCII bytes. A full 12-byte name has no required trailing null.
+- Runtime lookup is case-sensitive; case-distinct sibling names remain distinct in LibLR1.
 - Directory nesting is represented by tables, not separators stored in the name field.
-- `JAM` rejects empty names, path separators, non-ASCII names, table cycles, out-of-range offsets, and malformed record counts.
+- The matched reader rejects per-directory file or directory counts above 100,000. `JAM` also rejects empty names, path separators, non-ASCII names, table cycles, out-of-range offsets, and malformed record counts.
 - Extraction resolves every entry below the requested output directory and will not write a path that escapes it.
 
 ## Loose-File Fallback
@@ -92,7 +93,9 @@ rebuilt.Write("LEGO_REBUILT.JAM");
 
 `JAMFile.Data` returns a copy of the payload. `JAM.ReplaceFile()` is the supported mutation API for injection.
 
-The writer emits a deterministic valid archive (directory tables first, then payloads). It preserves file payloads, paths, and directory structure, but it is not intended to reproduce an original archive byte-for-byte because table and payload placement may be normalized.
+The writer emits a deterministic valid archive (directory tables first, then payloads). It preserves exact case-sensitive paths, payload bytes, and directory structure, but table and payload placement may be normalized. JAM therefore uses `MODEL_EQUIVALENT`, not archive byte identity, for rebuilt archives.
+
+The ten-corpus reconciliation matrix discovered, parsed, and repacked six archives with complete model equivalence and zero failures. One unchanged empty archive was also byte-identical.
 
 ## LR1Tools CLI
 

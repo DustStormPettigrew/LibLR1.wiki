@@ -1,34 +1,31 @@
-# SKB — Skybox Gradient
+# SKB — Race Sky States
 
-Defines sky color gradients for track environments. Supports multiple named gradient sets.
+SKB defines named sky states and their timed color keyframes. The names below come from the matched 1999 `RaceSkyState` loader and color evaluator.
 
 ## Top-Level Blocks
 
-| Block ID | Hex | Type | Description |
+| Token | Canonical LibLR1 property | Type | Meaning |
 |---|---|---|---|
-| Gradient Sets | `0x2C` | `Dict<string, SKB_Gradient>[]` | Array of named gradient dictionaries |
-| Preferred Set | `0x2D` | string | Name of the default gradient set |
-| Horizon Offset | `0x2E` | float (nullable) | Exposed as `HorizonOffset`; raw `UnknownFloat` remains available. Runtime loader stores this top-level SKB float at sky-material state `+0xAC`. |
+| `0x2C` | `States` | `Dictionary<string, SKB_Gradient>[]` | Ordered state dictionaries |
+| `0x2D` | `InitialState` | string | State selected after loading |
+| `0x2E` | `HeightOffset` | nullable float | Optional vertical sky-material offset |
 
-## SKB_Gradient Properties
+Each state contains one or more keyed color keyframes:
 
-| Property | Hex | Type | Description |
-|---|---|---|---|
-| Unknown Int | `0x28` | int (nullable) | Unknown |
-| Color 1 | `0x29` | LRColor (RGB, no alpha) | Top/horizon color |
-| Color 2 | `0x2A` | LRColor (RGB, no alpha) | Middle color |
-| Color 3 | `0x2B` | LRColor (RGB, no alpha) | Bottom color |
+| Token | Canonical keyframe property | Type |
+|---|---|---|
+| `0x28` | `DurationMs` | nullable int |
+| `0x29` | `TopColor` | RGB `LRColor` |
+| `0x2A` | `MiddleColor` | RGB `LRColor` |
+| `0x2B` | `BottomColor` | RGB `LRColor` |
 
-## Notes
+The runtime interpolates the three colors across `DurationMs` and applies them to the sky material. `HeightOffset` is not merely an editor-preview horizon guess; it is the matched source field name.
 
-The gradient set array uses a custom nested parsing pattern (not the standard `ReadDictionaryBlock`), making this one of the more complex formats structurally.
-Track Editor previews `HorizonOffset` by shifting the middle gradient band in its generated skybox mesh; this is editor preview behavior, not a full renderer reconstruction.
+The former `Gradients`, `PreferredSet`, `UnknownFloat`, `HorizonOffset`, `UnknownInt`, and numbered `Color1`–`Color3` members remain available but are marked `[Obsolete]`.
 
 ## Read/Write Support
 
-Read/write. Path-loaded files preserve original bytes on no-change save; edited files use the LibLR1 semantic writer.
-
-Installed validation: `--small-family-formats` covers all 14 shipped SKB files, 16 gradient sets, 16 gradients, and 4 `HorizonOffset` values.
+The ten-corpus matrix discovered, parsed, wrote, and byte-identically reproduced 71 SKB files with zero failures. The matched executable demonstrates loading and runtime defaults but contains no original SKB writer.
 
 ---
 

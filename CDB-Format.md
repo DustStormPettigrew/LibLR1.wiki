@@ -27,7 +27,7 @@ Uses `ReadCollidableDictionaryBlock` — keys may collide (same name used multip
 
 ## Directional Light Unknown3C
 
-Directional-light token `0x3C` is parsed as `Unknown3C`, a two-int payload. Installed validation sees 37 directional lights across the shipped CDB corpus; 3 carry `Unknown3C`, all with values `2,4`.
+Directional-light token `0x3C` is parsed as `Unknown3C`, a two-int payload. Installed validation sees 37 directional lights across the shipped CDB corpus; 3 carry `Unknown3C`, all with values `2,4`. The actual shipped fixture is `MENUDATA\CIRCUIT7\FR.CDB`: cutscene `FR` contains three colliding `Direct0` directional-light records with `Unknown3C=(2,4)`.
 
 Keep this field conservative. Runtime RE shows the executable stores the two ints and marks the directional-light record as having the payload, but current evidence does not prove a visual name such as strobe or blink timing. Treat visual behavior as a follow-up RE/debug task before exposing editor behavior.
 
