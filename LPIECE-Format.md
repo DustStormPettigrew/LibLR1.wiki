@@ -1,24 +1,37 @@
 # LPIECEHI / LPIECELO
 
-`MENUDATA\PIECEDB\LPIECEHI.LEB` and `LPIECELO.LEB` are token-encoded high- and low-detail mesh databases. They share the same 161-name descriptor table but contain different opaque mesh payload data.
+`MENUDATA\PIECEDB\LPIECEHI.LEB` and `LPIECELO.LEB` are high- and low-detail `LegoPieceLibrary` documents. Their section grammar is defined in `legopiecelibrary.h` and consumed by `LegoPieceLibrary::Load`.
 
-The header is file token `0x28`, bracketed `INT32` declared geometry count, then `LEFT_CURLY` (`0x05`). The observed counts are `0x9F56` for HI and `0x7181` for LO; these are geometry-element counts, not the number of names.
+## Piece record
 
-The terminal `0x27` descriptor table has 161 ordered entries. Each entry is a STRING name followed by a 20-byte metadata block:
+Every `pieces` (`0x27`) record contains:
 
-| Offset | Bytes | Meaning |
-|---|---:|---|
-| 0 | 4 | `14 04 00 04` array/INT32 prefix |
-| 4 | 4 | `int1 = (Token << 8) | BrickId` |
-| 8 | 4 | vertex count |
-| 12 | 4 | face/index count |
-| 16 | 4 | geometry offset into the earlier geometry section |
+| LibLR1 field | Runtime field | Meaning |
+|---|---|---|
+| `Name` | `m_name[9]` | Case-insensitive lookup name; the loader retains at most eight characters |
+| `PieceType` | `m_pieceType` | On-disk integer narrowed to `uint16` |
+| `ShapeDataOffset` | `m_shapeData` | Index into the `shapes` array |
+| `IndexCommandCount` | `m_indexCommandCount` | On-disk integer narrowed to `uint16` |
+| `IndexOffset` | `m_indexOffset` | Index into the `indices` array |
 
-Entries 0-148 are piece names; 149-160 are chassis names. `LPiece` exposes decoded entries while retaining each metadata block as `OpaqueBytes`, so saves remain byte-identical. The geometry payload itself remains opaque, but its section can be slice-extracted from this offset through the next entry's offset.
+The earlier `Token`/`BrickId`, `VertexCount`, `FaceCount`, and `GeometryOffset` labels were compatibility interpretations, not the names used by the loader. They remain obsolete aliases in `LPieceEntry`.
 
-| Token | Category | Meaning |
-|---:|---|---|
-| `0x00` | chassis | Chassis component; not a placeable brick |
-| `0x08` | primitive | Built-in `Cylinder` primitive |
-| `0x13` | regular | Standard regular brick |
-| `0x14` | compound | Compound or decorated piece |
+After loading, the runtime sorts records by piece type and index-command count, then assigns variant indices to records sharing a piece type. `FindPieceRecord(pieceType, variant)` uses that sorted table; `FindPieceRecordByName` performs a case-insensitive name scan.
+
+## Geometry sections
+
+| Token | Source field | Runtime representation | Scale/use |
+|---:|---|---|---|
+| `0x28` | indices | `uint16[]` | Index-command stream |
+| `0x29` | positions | signed 16-bit XYZ | Divided by 256 when exposed as floats |
+| `0x2A` | normals | byte XYZ | Returned as packed normal bytes |
+| `0x2B` | texture coordinates | signed 16-bit UV | Divided by 1024 when exposed as floats |
+| `0x2C` | shapes | byte pairs | Shape header/cell data used for width, height, occupancy, and volume |
+
+A shape begins with a width/height cell. It is followed by `width * height` cells and a trailing 16-bit part type. The first byte's high bit marks an occupied cell; the low six bits of the pair describe upper and lower heights.
+
+The stock corpus contains 161 piece records in each file, but the matched loader allocates the declared count dynamically. LibLR1 therefore does not enforce 161 as a format limit.
+
+---
+
+*[Back to LEB](LEB-Format)*
